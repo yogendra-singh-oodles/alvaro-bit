@@ -1,0 +1,440 @@
+{
+ "actions": [],
+ "allow_import": 1,
+ "allow_rename": 1,
+ "autoname": "field:property_name",
+ "creation": "2024-01-01 00:00:00.000000",
+ "doctype": "DocType",
+ "document_type": "Document",
+ "engine": "InnoDB",
+ "field_order": [
+  "property_details_section",
+  "property_name",
+  "description",
+  "property_type",
+  "column_break_1",
+  "company",
+  "status",
+  "owner_section",
+  "owned_by_company",
+  "owners",
+  "address_section",
+  "address",
+  "address_line_1",
+  "address_line_2",
+  "column_break_address",
+  "city",
+  "state",
+   "country",
+  "pincode",
+  "google_places_id",
+  "column_break_2",
+  "total_surface",
+  "parent_property",
+  "is_group",
+  "assigned_to_user",
+  "auto_created_section",
+  "cost_center",
+  "cost_center_id",
+  "column_break_auto",
+  "service_item",
+  "asset_item",
+  "financial_data_section",
+  "purchase_price",
+  "purchase_date",
+  "column_break_financial",
+  "acquisition_taxes",
+  "notary_expenses",
+  "other_expenses",
+  "valuation_table",
+  "management_fee_section",
+  "management_fee_percentage",
+  "column_break_fee",
+  "management_fee_total",
+  "auto_calculate_fee",
+  "meters_section",
+  "meters_table",
+  "notes_section",
+  "notes",
+  "documents_section",
+  "documents",
+  "images_section",
+  "images",
+  "inventory_section",
+  "inventory_table",
+  "tree_details_section",
+  "lft",
+  "rgt",
+  "old_parent"
+ ],
+ "fields": [
+  {
+   "fieldname": "property_details_section",
+   "fieldtype": "Section Break",
+   "label": "Property Details"
+  },
+  {
+   "fieldname": "property_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Property Name",
+   "max_length": 100
+  },
+  {
+   "fieldname": "description",
+   "fieldtype": "Small Text",
+   "label": "Description"
+  },
+  {
+   "fieldname": "property_type",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Property Type",
+   "options": "House\nApartment\nRoom\nBuilding\nParking\nCommerce\nOffice\nWarehouse\nCustom\nParking/Land",
+   "reqd": 1
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "Company",
+   "options": "Company",
+   "reqd": 1
+  },
+  {
+   "default": "Vacant",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "options": "Vacant\nIn Renovation\nRehabilitation\nNot Available",
+   "reqd": 1
+  },
+  {
+   "fieldname": "owner_section",
+   "fieldtype": "Section Break",
+   "label": "Owner Information"
+  },
+  {
+   "default": 0,
+   "fieldname": "owned_by_company",
+   "fieldtype": "Check",
+   "label": "Owned by Company"
+  },
+  {
+   "depends_on": "eval:!doc.owned_by_company",
+   "fieldname": "owners",
+   "fieldtype": "Table",
+   "label": "Owners",
+   "mandatory_depends_on": "eval:!doc.owned_by_company",
+   "options": "Property Owner Link"
+  },
+  {
+   "fieldname": "address_section",
+   "fieldtype": "Section Break",
+   "label": "Address"
+  },
+  {
+   "fieldname": "address",
+   "fieldtype": "Small Text",
+   "label": "Address",
+   "reqd": 1
+  },
+  {
+   "fieldname": "address_line_1",
+   "fieldtype": "Data",
+   "label": "Address Line 1"
+  },
+  {
+   "fieldname": "address_line_2",
+   "fieldtype": "Data",
+   "label": "Address Line 2"
+  },
+  {
+   "fieldname": "column_break_address",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "city",
+   "fieldtype": "Data",
+   "label": "City"
+  },
+  {
+   "fieldname": "state",
+   "fieldtype": "Data",
+   "label": "State"
+  },
+  {
+   "fieldname": "country",
+   "fieldtype": "Link",
+   "label": "Country",
+   "options": "Country"
+  },
+  {
+   "fieldname": "pincode",
+   "fieldtype": "Data",
+   "label": "Pincode"
+  },
+  {
+   "fieldname": "google_places_id",
+   "fieldtype": "Data",
+   "label": "Google Places ID"
+  },
+  {
+   "fieldname": "column_break_2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "total_surface",
+   "fieldtype": "Float",
+   "in_list_view": 1,
+   "label": "Total Surface (sq m)",
+   "reqd": 1
+  },
+  {
+   "fieldname": "parent_property",
+   "fieldtype": "Link",
+   "ignore_user_permissions": 1,
+   "in_list_view": 1,
+   "label": "Parent Property",
+   "options": "Property"
+  },
+  {
+   "default": 0,
+   "fieldname": "is_group",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Is Group"
+  },
+  {
+   "fieldname": "assigned_to_user",
+   "fieldtype": "Link",
+   "label": "Assigned To User",
+   "options": "User"
+  },
+  {
+   "fieldname": "auto_created_section",
+   "fieldtype": "Section Break",
+   "label": "Auto-Created (Read Only)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cost_center",
+   "fieldtype": "Link",
+   "label": "Cost Center",
+   "options": "Cost Center",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cost_center_id",
+   "fieldtype": "Data",
+   "label": "Cost Center ID",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_auto",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "service_item",
+   "fieldtype": "Link",
+   "label": "Service Item (Rental)",
+   "options": "Item",
+   "read_only": 1
+  },
+  {
+   "fieldname": "asset_item",
+   "fieldtype": "Link",
+   "label": "Asset Item",
+   "options": "Item",
+   "read_only": 1
+  },
+  {
+   "fieldname": "financial_data_section",
+   "fieldtype": "Section Break",
+   "label": "Financial Data"
+  },
+  {
+   "fieldname": "purchase_price",
+   "fieldtype": "Currency",
+   "label": "Purchase Price"
+  },
+  {
+   "fieldname": "purchase_date",
+   "fieldtype": "Date",
+   "label": "Purchase Date"
+  },
+  {
+   "fieldname": "column_break_financial",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "acquisition_taxes",
+   "fieldtype": "Currency",
+   "label": "Acquisition Taxes"
+  },
+  {
+   "fieldname": "notary_expenses",
+   "fieldtype": "Currency",
+   "label": "Notary Expenses"
+  },
+  {
+   "fieldname": "other_expenses",
+   "fieldtype": "Currency",
+   "label": "Other Expenses"
+  },
+  {
+   "fieldname": "valuation_table",
+   "fieldtype": "Table",
+   "label": "Valuation History",
+   "options": "Property Valuation"
+  },
+  {
+   "fieldname": "management_fee_section",
+   "fieldtype": "Section Break",
+   "label": "Management Fee",
+   "depends_on": "eval:!doc.owned_by_company"
+  },
+  {
+   "fieldname": "management_fee_percentage",
+   "fieldtype": "Percent",
+   "label": "Management Fee Percentage"
+  },
+  {
+   "fieldname": "column_break_fee",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "management_fee_total",
+   "fieldtype": "Currency",
+   "label": "Management Fee Total"
+  },
+  {
+   "default": 1,
+   "fieldname": "auto_calculate_fee",
+   "fieldtype": "Check",
+   "label": "Auto Calculate Fee"
+  },
+  {
+   "fieldname": "meters_section",
+   "fieldtype": "Section Break",
+   "label": "Meters"
+  },
+  {
+   "fieldname": "meters_table",
+   "fieldtype": "Table",
+   "label": "Meters",
+   "options": "Property Meter"
+  },
+  {
+   "fieldname": "notes_section",
+   "fieldtype": "Section Break",
+   "label": "Notes"
+  },
+  {
+   "fieldname": "notes",
+   "fieldtype": "Markdown Editor",
+   "label": "Notes"
+  },
+  {
+   "fieldname": "documents_section",
+   "fieldtype": "Section Break",
+   "label": "Documents"
+  },
+  {
+   "fieldname": "documents",
+   "fieldtype": "Attach",
+   "label": "Documents"
+  },
+  {
+   "fieldname": "images_section",
+   "fieldtype": "Section Break",
+   "label": "Images"
+  },
+  {
+   "fieldname": "images",
+   "fieldtype": "Table",
+   "label": "Images",
+   "options": "Property Image"
+  },
+  {
+   "fieldname": "inventory_section",
+   "fieldtype": "Section Break",
+   "label": "Inventory"
+  },
+  {
+   "fieldname": "inventory_table",
+   "fieldtype": "Table",
+   "label": "Inventory",
+   "options": "Property Inventory"
+  },
+  {
+   "fieldname": "tree_details_section",
+   "fieldtype": "Section Break",
+   "hidden": 1,
+   "label": "Tree Details"
+  },
+  {
+   "fieldname": "lft",
+   "fieldtype": "Int",
+   "hidden": 1,
+   "label": "lft",
+   "no_copy": 1,
+   "print_hide": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "rgt",
+   "fieldtype": "Int",
+   "hidden": 1,
+   "label": "rgt",
+   "no_copy": 1,
+   "print_hide": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "old_parent",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Old Parent",
+   "no_copy": 1,
+   "print_hide": 1
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "is_tree": 1,
+ "links": [],
+ "modified": "2024-01-01 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Property Management",
+ "name": "Property",
+ "naming_rule": "By fieldname",
+ "nsm_parent_field": "parent_property",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Property Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}
+
