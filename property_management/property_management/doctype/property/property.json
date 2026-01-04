@@ -3,7 +3,7 @@
  "allow_import": 1,
  "allow_rename": 1,
  "autoname": "field:property_name",
- "creation": "2024-01-01 00:00:00.000000",
+ "creation": "2024-01-01 00:00:00",
  "doctype": "DocType",
  "document_type": "Document",
  "engine": "InnoDB",
@@ -25,7 +25,7 @@
   "column_break_address",
   "city",
   "state",
-   "country",
+  "country",
   "pincode",
   "google_places_id",
   "column_break_2",
@@ -79,7 +79,7 @@
    "in_list_view": 1,
    "in_standard_filter": 1,
    "label": "Property Name",
-   "max_length": 100
+   "unique": 1
   },
   {
    "fieldname": "description",
@@ -123,7 +123,7 @@
    "label": "Owner Information"
   },
   {
-   "default": 0,
+   "default": "0",
    "fieldname": "owned_by_company",
    "fieldtype": "Check",
    "label": "Owned by Company"
@@ -207,7 +207,7 @@
    "options": "Property"
   },
   {
-   "default": 0,
+   "default": "0",
    "fieldname": "is_group",
    "fieldtype": "Check",
    "in_list_view": 1,
@@ -222,7 +222,7 @@
   {
    "fieldname": "auto_created_section",
    "fieldtype": "Section Break",
-   "label": "Auto-Created (Read Only)",
+   "label": "Auto-Created",
    "read_only": 1
   },
   {
@@ -297,10 +297,10 @@
    "options": "Property Valuation"
   },
   {
+   "depends_on": "eval:!doc.owned_by_company",
    "fieldname": "management_fee_section",
    "fieldtype": "Section Break",
-   "label": "Management Fee",
-   "depends_on": "eval:!doc.owned_by_company"
+   "label": "Management Fee"
   },
   {
    "fieldname": "management_fee_percentage",
@@ -317,7 +317,7 @@
    "label": "Management Fee Total"
   },
   {
-   "default": 1,
+   "default": "1",
    "fieldname": "auto_calculate_fee",
    "fieldtype": "Check",
    "label": "Auto Calculate Fee"
@@ -409,9 +409,10 @@
   }
  ],
  "index_web_pages_for_search": 1,
+ "is_submittable": 1,
  "is_tree": 1,
  "links": [],
- "modified": "2024-01-01 00:00:00.000000",
+ "modified": "2026-01-05 00:56:57.393752",
  "modified_by": "Administrator",
  "module": "Property Management",
  "name": "Property",
@@ -429,12 +430,25 @@
    "report": 1,
    "role": "Property Manager",
    "share": 1,
+   "submit": 1,
+   "cancel": 1,
    "write": 1
   }
  ],
+ "row_format": "Dynamic",
  "sort_field": "modified",
  "sort_order": "DESC",
- "states": [],
+ "states": [
+  {
+   "title": "Draft",
+   "color": "Gray",
+   "style": ""
+  },
+  {
+   "title": "Submitted",
+   "color": "Blue",
+   "style": ""
+  }
+ ],
  "track_changes": 1
 }
-

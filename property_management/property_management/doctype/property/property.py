@@ -129,6 +129,15 @@ class Property(Document):
 		item_group = self.get_item_group()
 		asset_category = self.get_asset_category()
 		
+		# Check if asset category exists, if not skip asset item creation
+		if not frappe.db.exists("Asset Category", asset_category):
+			frappe.msgprint(
+				_("Asset Category '{0}' does not exist. Please create it manually with accounts configured. Asset Item creation skipped.").format(asset_category),
+				indicator="orange",
+				alert=True
+			)
+			return
+		
 		# Create asset item
 		item = frappe.get_doc({
 			"doctype": "Item",
@@ -225,11 +234,29 @@ class Property(Document):
 		}
 		asset_category = category_map.get(self.property_type, "Mixed Real Estate")
 		
-		# Check if asset category exists, if not create it
-		if not frappe.db.exists("Asset Category", asset_category):
-			frappe.get_doc({
-				"doctype": "Asset Category",
-				"asset_category_name": asset_category
-			}).insert(ignore_permissions=True)
+		# Note: Asset Category must be created manually with accounts configured
+		# We just return the category name - user needs to create it first
+		# Asset Category requires accounts table (mandatory field)
 		
 		return asset_category
+
+@frappe.whitelist()
+def get_total_rent(property):
+	"""Get total rent from active rental contracts for a property"""
+	if not property:
+		return 0
+	
+	# Get active rental contracts for this property
+	active_contracts = frappe.get_all(
+		"Rental Contract",
+		filters={
+			"property": property,
+			"status": "Active"
+		},
+		fields=["total_rent"],
+		pluck="total_rent"
+	)
+	
+	# Sum all total_rent values
+	total_rent = sum(active_contracts) if active_contracts else 0
+	return total_rent
