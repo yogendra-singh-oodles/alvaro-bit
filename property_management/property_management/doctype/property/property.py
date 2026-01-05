@@ -174,19 +174,45 @@ class Property(Document):
 		return prefix_map.get(self.property_type, "C")
 	
 	def generate_id(self, prefix, type_prefix):
-		"""Generate ID with format: TYPE-PREFIX-XXX (e.g., CC-H-001)"""
+		"""Generate ID with format: TYPE-PREFIX-XXX (e.g., CC-H-001)
+		Works for both Cost Centers and Items based on type_prefix"""
 		# Get last number for this type and prefix
 		pattern = f"{type_prefix}-{prefix}-%"
-		last_id = frappe.db.sql("""
-			SELECT name FROM `tabCost Center`
-			WHERE cost_center_number LIKE %s
-			ORDER BY cost_center_number DESC
-			LIMIT 1
-		""", pattern)
 		
-		if last_id:
-			last_number = int(last_id[0][0].split("-")[-1])
-			new_number = last_number + 1
+		# Determine which table to query based on type_prefix
+		if type_prefix == "CC":
+			# Query Cost Center table
+			last_id = frappe.db.sql("""
+				SELECT cost_center_number FROM `tabCost Center`
+				WHERE cost_center_number LIKE %s
+				ORDER BY cost_center_number DESC
+				LIMIT 1
+			""", pattern)
+		else:
+			# Query Item table (for ITS, ITA, etc.)
+			last_id = frappe.db.sql("""
+				SELECT item_code FROM `tabItem`
+				WHERE item_code LIKE %s
+				ORDER BY item_code DESC
+				LIMIT 1
+			""", pattern)
+		
+		if last_id and last_id[0][0]:
+			try:
+				# Extract number from format like "CC-H-001" or "ITS-H-001"
+				last_id_value = last_id[0][0].strip()
+				# Split by "-" and get last part
+				parts = last_id_value.split("-")
+				if len(parts) >= 3:
+					last_number_str = parts[-1].strip()
+					last_number = int(last_number_str)
+					new_number = last_number + 1
+				else:
+					# If format doesn't match, start from 1
+					new_number = 1
+			except (ValueError, IndexError):
+				# If parsing fails, start from 1
+				new_number = 1
 		else:
 			new_number = 1
 		
