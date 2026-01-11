@@ -179,8 +179,6 @@ def create_rent_collection_journal_entry(doc, property_doc, accounting_settings,
 			"account": accounting_settings.client_funds_payable_account,
 			"credit_in_account_currency": rent_amount,
 			"cost_center": property_doc.cost_center,
-			"reference_type": "Property",
-			"reference_name": property_doc.name,
 			"party_type": "Customer" if doc.doctype == "Sales Invoice" else None,
 			"party": doc.customer if doc.doctype == "Sales Invoice" else None
 		})
@@ -242,18 +240,14 @@ def create_management_fee_journal_entry(property_doc, accounting_settings, rent_
 		journal_entry.append("accounts", {
 			"account": accounting_settings.client_funds_payable_account,
 			"debit_in_account_currency": management_fee,
-			"cost_center": property_doc.cost_center,
-			"reference_type": "Property",
-			"reference_name": property_doc.name
+			"cost_center": property_doc.cost_center
 		})
 		
 		# Credit: Property Management Fees Earned (income)
 		journal_entry.append("accounts", {
 			"account": accounting_settings.property_management_fees_account,
 			"credit_in_account_currency": management_fee,
-			"cost_center": property_doc.cost_center,
-			"reference_type": "Property",
-			"reference_name": property_doc.name
+			"cost_center": property_doc.cost_center
 		})
 		
 		journal_entry.save(ignore_permissions=True)
@@ -293,6 +287,10 @@ def create_owner_payment_journal_entry(property, owner, amount, payment_date=Non
 		if not accounting_settings:
 			frappe.throw(_("Property Accounting Settings not found for company {0}").format(property_doc.company))
 		
+		# Validate required accounts
+		if not accounting_settings.client_funds_payable_account:
+			frappe.throw(_("Client Funds Payable Account not set in Property Accounting Settings for company {0}").format(property_doc.company))
+		
 		# Get bank account
 		if not bank_account:
 			bank_account = accounting_settings.default_bank_account
@@ -307,6 +305,11 @@ def create_owner_payment_journal_entry(property, owner, amount, payment_date=Non
 		except Exception:
 			owner_name = owner
 		
+		# Get cost center (use property's cost center or fallback to company default)
+		cost_center = property_doc.cost_center
+		if not cost_center:
+			cost_center = frappe.get_cached_value("Company", property_doc.company, "cost_center")
+		
 		# Create Journal Entry
 		journal_entry = frappe.new_doc("Journal Entry")
 		journal_entry.posting_date = getdate(payment_date) if payment_date else getdate(nowdate())
@@ -318,20 +321,14 @@ def create_owner_payment_journal_entry(property, owner, amount, payment_date=Non
 		journal_entry.append("accounts", {
 			"account": accounting_settings.client_funds_payable_account,
 			"debit_in_account_currency": flt(amount),
-			"cost_center": property_doc.cost_center,
-			"reference_type": "Property",
-			"reference_name": property_doc.name,
-			"party_type": "Supplier",
-			"party": owner
+			"cost_center": cost_center
 		})
 		
 		# Credit: Bank Account (money leaving)
 		journal_entry.append("accounts", {
 			"account": bank_account,
 			"credit_in_account_currency": flt(amount),
-			"cost_center": property_doc.cost_center,
-			"reference_type": "Property",
-			"reference_name": property_doc.name
+			"cost_center": cost_center
 		})
 		
 		journal_entry.save(ignore_permissions=True)
