@@ -26,7 +26,7 @@ app_license = "mit"
 
 # include js, css files in header of desk.html
 # app_include_css = "/assets/property_management/css/property_management.css"
-# app_include_js = "/assets/property_management/js/property_management.js"
+app_include_js = "/assets/property_management/js/property_google_places.js"
 
 # include js, css files in header of web template
 # web_include_css = "/assets/property_management/css/property_management.css"
@@ -83,7 +83,7 @@ app_license = "mit"
 # ------------
 
 # before_install = "property_management.install.before_install"
-# after_install = "property_management.install.after_install"
+after_install = "property_management.install.after_install"
 
 # Uninstallation
 # ------------
@@ -137,13 +137,14 @@ app_license = "mit"
 # ---------------
 # Hook on document methods and events
 
-# doc_events = {
-# 	"*": {
-# 		"on_update": "method",
-# 		"on_cancel": "method",
-# 		"on_trash": "method"
-# 	}
-# }
+doc_events = {
+	"Sales Invoice": {
+		"on_submit": "property_management.property_management.accounting.rent_collection.handle_rent_collection_from_sales_invoice",
+	},
+	"Payment Entry": {
+		"on_submit": "property_management.property_management.accounting.rent_collection.handle_rent_collection_from_payment_entry",
+	},
+}
 
 # Scheduled Tasks
 # ---------------

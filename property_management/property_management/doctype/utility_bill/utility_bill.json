@@ -8,6 +8,7 @@
  "document_type": "Document",
  "engine": "InnoDB",
  "field_order": [
+  "naming_series",
   "property",
   "cost_center",
   "column_break_1",
@@ -16,6 +17,10 @@
   "billing_period_from",
   "column_break_2",
   "billing_period_to",
+  "allocation_section",
+  "allocation_method",
+  "column_break_allocation",
+  "auto_allocate",
   "utility_items_section",
   "utility_items",
   "totals_section",
@@ -24,6 +29,15 @@
   "document"
  ],
  "fields": [
+  {
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "label": "Series",
+   "options": "UTIL-BILL-",
+   "reqd": 1,
+   "set_only_once": 1,
+   "no_copy": 1
+  },
   {
    "fieldname": "property",
    "fieldtype": "Link",
@@ -74,6 +88,27 @@
    "in_list_view": 1,
    "label": "Billing Period To",
    "reqd": 1
+  },
+  {
+   "fieldname": "allocation_section",
+   "fieldtype": "Section Break",
+   "label": "Cost Allocation"
+  },
+  {
+   "fieldname": "allocation_method",
+   "fieldtype": "Select",
+   "label": "Allocation Method",
+   "options": "\nBy Surface Area\nBy Consumption\nIndividual (Manual)"
+  },
+  {
+   "fieldname": "column_break_allocation",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": 0,
+   "fieldname": "auto_allocate",
+   "fieldtype": "Check",
+   "label": "Auto Allocate Costs"
   },
   {
    "fieldname": "utility_items_section",
@@ -136,6 +171,9 @@
  "states": [],
  "track_changes": 1
 }
+
+
+
 
 
 

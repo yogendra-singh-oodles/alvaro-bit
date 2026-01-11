@@ -4,16 +4,27 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
+from frappe.utils import flt, getdate
 
 
 class Property(Document):
 	def validate(self):
-		"""Validate Property data"""
+		# Preserve optional field values - ensure fields like notes don't get cleared
+		# This is important for user experience - user input should persist
+		# Only normalize truly empty strings to None, preserve whitespace-only if user entered it
+		if hasattr(self, 'notes') and self.notes is not None:
+			# Preserve notes value - don't clear it even if it's just whitespace
+			# User may have intentionally entered whitespace
+			pass
+		
+		# Calculate consumption for all meters
+		self.calculate_meter_consumption()
+
 		# Validate owners selection
 		if not self.owned_by_company:
 			if not self.owners or len(self.owners) == 0:
 				frappe.throw(_("Please add at least one Owner or check 'Owned by Company'"))
-			
+
 			# Validate ownership percentages if provided
 			total_percentage = 0
 			primary_owners = 0
@@ -22,58 +33,95 @@ class Property(Document):
 					total_percentage += owner.ownership_percentage
 				if owner.is_primary_owner:
 					primary_owners += 1
-			
+
 			if total_percentage > 0 and total_percentage > 100:
 				frappe.throw(_("Total ownership percentage cannot exceed 100%"))
-			
+
 			if primary_owners > 1:
 				frappe.throw(_("Only one owner can be marked as Primary Owner"))
-		
+
 		# Validate total surface
 		if self.total_surface and self.total_surface <= 0:
 			frappe.throw(_("Total Surface must be greater than 0"))
-		
+
 		# Validate property type
 		if not self.property_type:
 			frappe.throw(_("Property Type is mandatory"))
-	
+
+		# Validate purchase price (optional but must be positive if provided)
+		if self.purchase_price is not None and self.purchase_price < 0:
+			frappe.throw(_("Purchase Price cannot be negative"))
+
+		# Validate expenses (optional but must be positive if provided)
+		if self.acquisition_taxes is not None and self.acquisition_taxes < 0:
+			frappe.throw(_("Acquisition Taxes cannot be negative"))
+
+		if self.notary_expenses is not None and self.notary_expenses < 0:
+			frappe.throw(_("Notary Expenses cannot be negative"))
+
+		if self.other_expenses is not None and self.other_expenses < 0:
+			frappe.throw(_("Other Expenses cannot be negative"))
+
+		# Validate purchase date if purchase price is provided
+		if self.purchase_price and self.purchase_price > 0 and not self.purchase_date:
+			frappe.msgprint(
+				_("Purchase Date is recommended when Purchase Price is provided"),
+				indicator="orange",
+				alert=True
+			)
+
+		# Validate management fee percentage (0-100) - only for managed properties
+		if not self.owned_by_company:
+			if self.management_fee_percentage is not None:
+				if self.management_fee_percentage < 0:
+					frappe.throw(_("Management Fee Percentage cannot be negative"))
+				if self.management_fee_percentage > 100:
+					frappe.throw(_("Management Fee Percentage cannot exceed 100%"))
+
 	def before_save(self):
-		"""Auto-calculate management fee if enabled"""
+		"""Auto-calculate management fee if enabled - only for managed properties"""
 		if not self.owned_by_company and self.auto_calculate_fee:
-			# Management fee calculation will be done via client script
-			# This is placeholder for server-side calculation if needed
-			pass
-	
+			# Calculate management fee on server-side
+			self.calculate_management_fee()
+
+	def calculate_management_fee(self):
+		"""Calculate management fee based on total rent from active rental contracts"""
+		if not self.owned_by_company and self.auto_calculate_fee and self.management_fee_percentage:
+			total_rent = get_total_rent(self.name)
+			if total_rent:
+				self.management_fee_total = (total_rent * self.management_fee_percentage) / 100
+			else:
+				self.management_fee_total = 0
+
 	def on_submit(self):
 		"""Create Cost Center and Items when Property is submitted"""
 		if not self.cost_center:
 			self.create_cost_center()
-		
+
 		if not self.service_item:
 			self.create_service_item()
-		
+
 		if self.owned_by_company and not self.asset_item:
 			self.create_asset_item()
-	
+
 	def create_cost_center(self):
-		"""Create Cost Center with naming convention CC-H-XXX"""
 		# Get property type prefix
 		type_prefix = self.get_property_type_prefix()
-		
+
 		# Generate cost center ID
 		cost_center_id = self.generate_id(type_prefix, "CC")
 		cost_center_name = f"{cost_center_id} - {self.property_name or 'Property'}"
-		
+
 		# Get parent cost center (company root)
 		company_abbr = frappe.db.get_value("Company", self.company, "abbr")
 		parent_cost_center = f"{self.company} - {company_abbr}"
-		
+
 		# Check if parent property has cost center
 		if self.parent_property:
 			parent_cc = frappe.db.get_value("Property", self.parent_property, "cost_center")
 			if parent_cc:
 				parent_cost_center = parent_cc
-		
+
 		# Create cost center
 		cost_center = frappe.get_doc({
 			"doctype": "Cost Center",
@@ -84,21 +132,21 @@ class Property(Document):
 			"is_group": 1 if self.is_group else 0
 		})
 		cost_center.insert(ignore_permissions=True)
-		
+
 		self.cost_center = cost_center.name
 		self.cost_center_id = cost_center_id
 		self.db_set("cost_center", cost_center.name)
 		self.db_set("cost_center_id", cost_center_id)
-	
+
 	def create_service_item(self):
 		"""Create Service Item for rental (ITS-H-XXX)"""
 		type_prefix = self.get_property_type_prefix()
 		item_code = self.generate_id(type_prefix, "ITS")
 		item_name = f"{self.property_name or 'Property'} - Rental Service"
-		
+
 		# Get item group based on property type
 		item_group = self.get_item_group()
-		
+
 		# Create service item
 		item = frappe.get_doc({
 			"doctype": "Item",
@@ -112,23 +160,23 @@ class Property(Document):
 			"description": f"Rental service for {self.property_name or 'Property'}"
 		})
 		item.insert(ignore_permissions=True)
-		
+
 		self.service_item = item.name
 		self.db_set("service_item", item.name)
-	
+
 	def create_asset_item(self):
 		"""Create Asset Item only if owned by company (ITA-H-XXX)"""
 		if not self.owned_by_company:
 			return
-		
+
 		type_prefix = self.get_property_type_prefix()
 		item_code = self.generate_id(type_prefix, "ITA")
 		item_name = f"{self.property_name or 'Property'} - Asset"
-		
+
 		# Get item group and asset category
 		item_group = self.get_item_group()
 		asset_category = self.get_asset_category()
-		
+
 		# Check if asset category exists, if not skip asset item creation
 		if not frappe.db.exists("Asset Category", asset_category):
 			frappe.msgprint(
@@ -137,7 +185,7 @@ class Property(Document):
 				alert=True
 			)
 			return
-		
+
 		# Create asset item
 		item = frappe.get_doc({
 			"doctype": "Item",
@@ -153,10 +201,10 @@ class Property(Document):
 			"description": f"Fixed asset for {self.property_name or 'Property'}"
 		})
 		item.insert(ignore_permissions=True)
-		
+
 		self.asset_item = item.name
 		self.db_set("asset_item", item.name)
-	
+
 	def get_property_type_prefix(self):
 		"""Get prefix based on property type"""
 		prefix_map = {
@@ -172,13 +220,11 @@ class Property(Document):
 			"Parking/Land": "L"
 		}
 		return prefix_map.get(self.property_type, "C")
-	
+
 	def generate_id(self, prefix, type_prefix):
-		"""Generate ID with format: TYPE-PREFIX-XXX (e.g., CC-H-001)
-		Works for both Cost Centers and Items based on type_prefix"""
 		# Get last number for this type and prefix
 		pattern = f"{type_prefix}-{prefix}-%"
-		
+
 		# Determine which table to query based on type_prefix
 		if type_prefix == "CC":
 			# Query Cost Center table
@@ -196,7 +242,7 @@ class Property(Document):
 				ORDER BY item_code DESC
 				LIMIT 1
 			""", pattern)
-		
+
 		if last_id and last_id[0][0]:
 			try:
 				# Extract number from format like "CC-H-001" or "ITS-H-001"
@@ -215,9 +261,9 @@ class Property(Document):
 				new_number = 1
 		else:
 			new_number = 1
-		
+
 		return f"{type_prefix}-{prefix}-{new_number:03d}"
-	
+
 	def get_item_group(self):
 		"""Get Item Group based on property type"""
 		group_map = {
@@ -233,7 +279,7 @@ class Property(Document):
 			"Parking/Land": "Parking/Land"
 		}
 		item_group = group_map.get(self.property_type, "Mixed Real Estate")
-		
+
 		# Check if item group exists, if not create it
 		if not frappe.db.exists("Item Group", item_group):
 			frappe.get_doc({
@@ -241,9 +287,9 @@ class Property(Document):
 				"item_group_name": item_group,
 				"parent_item_group": "All Item Groups"
 			}).insert(ignore_permissions=True)
-		
+
 		return item_group
-	
+
 	def get_asset_category(self):
 		"""Get Asset Category based on property type"""
 		category_map = {
@@ -259,30 +305,124 @@ class Property(Document):
 			"Parking/Land": "Custom Real Estate"
 		}
 		asset_category = category_map.get(self.property_type, "Mixed Real Estate")
-		
+
 		# Note: Asset Category must be created manually with accounts configured
 		# We just return the category name - user needs to create it first
 		# Asset Category requires accounts table (mandatory field)
-		
+
 		return asset_category
+
+	def calculate_meter_consumption(self):
+		"""Calculate consumption for all meters in the meters table"""
+		if not self.meters_table:
+			return
+
+		# Get existing meter readings from database (for comparison)
+		existing_readings = {}
+		if self.name and frappe.db.exists("Property", self.name):
+			existing_meters = frappe.get_all(
+				"Property Meter",
+				filters={
+					"parent": self.name,
+					"parenttype": "Property",
+					"parentfield": "meters_table"
+				},
+				fields=["name", "meter_name", "meter_type", "meter_date", "meter_value"],
+				order_by="meter_date asc"
+			)
+
+			# Group by meter_name and meter_type
+			for meter in existing_meters:
+				key = f"{meter.meter_name}_{meter.meter_type}"
+				if key not in existing_readings:
+					existing_readings[key] = []
+				existing_readings[key].append({
+					'name': meter.name,
+					'date': getdate(meter.meter_date),
+					'value': flt(meter.meter_value)
+				})
+
+		# Process each meter in the current document
+		for meter in self.meters_table:
+			if not meter.meter_name or not meter.meter_type or not meter.meter_date or not meter.meter_value:
+				meter.consumption = 0
+				meter.previous_reading = None
+				continue
+
+			current_date = getdate(meter.meter_date)
+			current_value = flt(meter.meter_value)
+			key = f"{meter.meter_name}_{meter.meter_type}"
+
+			# Find previous reading
+			previous_reading = None
+
+			# Check in current document's meters_table first (for new/unsaved meters)
+			for other_meter in self.meters_table:
+				if other_meter == meter:
+					continue
+
+				if (other_meter.meter_name == meter.meter_name and
+					other_meter.meter_type == meter.meter_type and
+					other_meter.meter_date and other_meter.meter_value):
+
+					other_date = getdate(other_meter.meter_date)
+					if other_date < current_date:
+						other_value = flt(other_meter.meter_value)
+						if previous_reading is None or other_date > getdate(previous_reading.get('date', '1900-01-01')):
+							previous_reading = {
+								'date': other_date,
+								'value': other_value
+							}
+
+			# Also check existing readings from database
+			if key in existing_readings:
+				for existing in existing_readings[key]:
+					# Skip if this is the same meter row (by checking if name matches)
+					if hasattr(meter, 'name') and meter.name and existing['name'] == meter.name:
+						continue
+
+					if existing['date'] < current_date:
+						if previous_reading is None or existing['date'] > previous_reading['date']:
+							previous_reading = {
+								'date': existing['date'],
+								'value': existing['value']
+							}
+
+			# Set previous reading and calculate consumption
+			if previous_reading:
+				meter.previous_reading = previous_reading['value']
+				meter.consumption = current_value - previous_reading['value']
+			else:
+				meter.previous_reading = None
+				meter.consumption = 0
 
 @frappe.whitelist()
 def get_total_rent(property):
 	"""Get total rent from active rental contracts for a property"""
 	if not property:
 		return 0
-	
-	# Get active rental contracts for this property
-	active_contracts = frappe.get_all(
-		"Rental Contract",
-		filters={
-			"property": property,
-			"status": "Active"
-		},
-		fields=["total_rent"],
-		pluck="total_rent"
-	)
-	
-	# Sum all total_rent values
-	total_rent = sum(active_contracts) if active_contracts else 0
-	return total_rent
+
+	try:
+		# Check if Rental Contract doctype exists
+		if not frappe.db.exists("DocType", "Rental Contract"):
+			frappe.log_error("Rental Contract doctype not found", "Property get_total_rent")
+			return 0
+
+		# Get active rental contracts for this property
+		active_contracts = frappe.get_all(
+			"Rental Contract",
+			filters={
+				"property": property,
+				"status": "Active"
+			},
+			fields=["total_rent"],
+			pluck="total_rent"
+		)
+
+		# Sum all total_rent values
+		total_rent = sum(flt(rent) for rent in active_contracts if rent) if active_contracts else 0
+		return total_rent
+	except Exception as e:
+		frappe.log_error(f"Error in get_total_rent: {str(e)}", "Property get_total_rent")
+		# Return 0 on error to prevent breaking the form
+		return 0

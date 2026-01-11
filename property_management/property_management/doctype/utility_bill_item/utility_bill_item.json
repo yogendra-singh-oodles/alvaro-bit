@@ -12,6 +12,11 @@
   "description",
   "column_break_1",
   "amount",
+  "meter_name",
+  "previous_reading",
+  "current_reading",
+  "consumption",
+  "column_break_2",
   "meter_reading",
   "transaction_reference"
  ],
@@ -42,9 +47,36 @@
    "reqd": 1
   },
   {
+   "fieldname": "meter_name",
+   "fieldtype": "Data",
+   "label": "Meter Name"
+  },
+  {
+   "fieldname": "previous_reading",
+   "fieldtype": "Float",
+   "label": "Previous Reading",
+   "read_only": 1
+  },
+  {
+   "fieldname": "current_reading",
+   "fieldtype": "Float",
+   "label": "Current Reading"
+  },
+  {
+   "fieldname": "consumption",
+   "fieldtype": "Float",
+   "in_list_view": 1,
+   "label": "Consumption",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_2",
+   "fieldtype": "Column Break"
+  },
+  {
    "fieldname": "meter_reading",
    "fieldtype": "Float",
-   "label": "Meter Reading"
+   "label": "Meter Reading (Legacy)"
   },
   {
    "fieldname": "transaction_reference",
@@ -68,6 +100,9 @@
  "states": [],
  "track_changes": 1
 }
+
+
+
 
 
 

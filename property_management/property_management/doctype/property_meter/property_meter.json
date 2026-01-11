@@ -13,7 +13,9 @@
   "column_break_1",
   "meter_date",
   "meter_value",
-  "unit"
+  "unit",
+  "previous_reading",
+  "consumption"
  ],
  "fields": [
   {
@@ -55,6 +57,19 @@
    "fieldtype": "Select",
    "label": "Unit",
    "options": "m³\nkWh\nOther"
+  },
+  {
+   "fieldname": "previous_reading",
+   "fieldtype": "Float",
+   "label": "Previous Reading",
+   "read_only": 1
+  },
+  {
+   "fieldname": "consumption",
+   "fieldtype": "Float",
+   "in_list_view": 1,
+   "label": "Consumption",
+   "read_only": 1
   }
  ],
  "index_web_pages_for_search": 1,

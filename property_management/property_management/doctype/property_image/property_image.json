@@ -25,7 +25,8 @@
   {
    "fieldname": "caption",
    "fieldtype": "Data",
-   "label": "Caption"
+   "label": "Caption",
+    "in_list_view": 1
   },
   {
    "fieldname": "column_break_1",
@@ -58,6 +59,8 @@
  "states": [],
  "track_changes": 1
 }
+
+
 
 
 
