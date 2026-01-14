@@ -10,6 +10,15 @@ frappe.ui.form.on('Rental Contract', {
 		} else {
 			frm.set_df_property('total_rent', 'read_only', 0);
 		}
+		
+		// Handle installments table visibility
+		if (frm.doc.generate_installments) {
+			frm.set_df_property('installment_frequency', 'hidden', 0);
+			frm.set_df_property('installments_table', 'hidden', 0);
+		} else {
+			frm.set_df_property('installment_frequency', 'hidden', 1);
+			frm.set_df_property('installments_table', 'hidden', 1);
+		}
 	},
 
 	property: function (frm) {
@@ -50,6 +59,52 @@ frappe.ui.form.on('Rental Contract', {
 		const total = basic + utilities;
 		frm.set_value('total_rent', total);
 	},
+
+	generate_installments: function (frm) {
+		// Toggle installment generation
+		if (frm.doc.generate_installments) {
+			frm.set_df_property('installment_frequency', 'hidden', 0);
+			frm.set_df_property('installments_table', 'hidden', 0);
+			// Trigger generation if dates and amount are set
+			if (frm.doc.rental_from && frm.doc.rental_to && frm.doc.total_rent) {
+				// Save to trigger server-side generation
+				frm.save();
+			}
+		} else {
+			frm.set_df_property('installment_frequency', 'hidden', 1);
+			frm.set_df_property('installments_table', 'hidden', 1);
+			// Clear installments table
+			frm.clear_table('installments_table');
+		}
+	},
+
+	installment_frequency: function (frm) {
+		// Regenerate installments when frequency changes
+		if (frm.doc.generate_installments && frm.doc.rental_from && frm.doc.rental_to && frm.doc.total_rent) {
+			frm.save();
+		}
+	},
+
+	rental_from: function (frm) {
+		// Regenerate installments when dates change
+		if (frm.doc.generate_installments && frm.doc.rental_to && frm.doc.total_rent) {
+			frm.save();
+		}
+	},
+
+	rental_to: function (frm) {
+		// Regenerate installments when dates change
+		if (frm.doc.generate_installments && frm.doc.rental_from && frm.doc.total_rent) {
+			frm.save();
+		}
+	},
+
+	total_rent: function (frm) {
+		// Regenerate installments when total rent changes
+		if (frm.doc.generate_installments && frm.doc.rental_from && frm.doc.rental_to) {
+			frm.save();
+		}
+	}
 
 });
 

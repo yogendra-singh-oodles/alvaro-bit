@@ -122,6 +122,22 @@ frappe.ui.form.on('Property', {
 		}
 	},
 
+	property_type: function(frm) {
+		// Set is_group default to 1 for subdividable property types
+		// All property types that can be subdivided should default to is_group = 1
+		if (frm.doc.property_type && !frm.doc.name) {
+			// Only set default for new properties
+			const subdividable_types = [
+				'House', 'Apartment', 'Room', 'Building', 
+				'Parking', 'Commerce', 'Office', 'Warehouse', 
+				'Custom', 'Parking/Land'
+			];
+			if (subdividable_types.includes(frm.doc.property_type)) {
+				frm.set_value('is_group', 1);
+			}
+		}
+	},
+
 	owned_by_company: function(frm) {
 		// Toggle owners table visibility
 		if (frm.doc.owned_by_company) {
@@ -255,6 +271,29 @@ frappe.ui.form.on('Property', {
 			// Notes field has value, ensure it's preserved
 			// Frappe will save this automatically
 		}
+	},
+
+	before_cancel: function(frm) {
+		// Show confirmation dialog before cancelling property
+		// This will cascade cancel all child properties, contracts, and future payments
+		return new Promise((resolve) => {
+			frappe.confirm(
+				__('Are you sure you want to cancel this property? This will also cancel:<br><br>' +
+				   '• All child properties<br>' +
+				   '• All related rental contracts<br>' +
+				   '• All future payments (Sales Invoices and Payment Entries)<br><br>' +
+				   'This action cannot be undone.'),
+				() => {
+					// User confirmed
+					resolve();
+				},
+				() => {
+					// User cancelled
+					frappe.validated = false;
+					resolve();
+				}
+			);
+		});
 	},
 
 	after_save: function(frm) {

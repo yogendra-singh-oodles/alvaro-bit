@@ -7,7 +7,7 @@
  "doctype": "DocType",
  "document_type": "Document",
  "engine": "InnoDB",
- "field_order": [
+  "field_order": [
   "contract_details_section",
   "naming_series",
   "property",
@@ -25,6 +25,10 @@
   "column_break_3",
   "total_rent",
   "auto_calculate_total",
+  "installments_section",
+  "generate_installments",
+  "installment_frequency",
+  "installments_table",
   "contract_document_section",
   "contract_document",
   "notes_section",
@@ -140,6 +144,32 @@
    "fieldname": "auto_calculate_total",
    "fieldtype": "Check",
    "label": "Auto Calculate Total"
+  },
+  {
+   "fieldname": "installments_section",
+   "fieldtype": "Section Break",
+   "label": "Payment Installments"
+  },
+  {
+   "default": 0,
+   "fieldname": "generate_installments",
+   "fieldtype": "Check",
+   "label": "Generate Installments"
+  },
+  {
+   "default": "Monthly",
+   "depends_on": "eval:doc.generate_installments == 1",
+   "fieldname": "installment_frequency",
+   "fieldtype": "Select",
+   "label": "Installment Frequency",
+   "options": "Monthly\nQuarterly\nYearly"
+  },
+  {
+   "depends_on": "eval:doc.generate_installments == 1",
+   "fieldname": "installments_table",
+   "fieldtype": "Table",
+   "label": "Installments",
+   "options": "Rental Contract Installment"
   },
   {
    "fieldname": "contract_document_section",

@@ -10,6 +10,7 @@
  "field_order": [
   "tenant_details_section",
   "tenant_name",
+   "customer",
   "column_break_1",
   "status",
   "company",
@@ -58,6 +59,13 @@
    "fieldtype": "Link",
    "label": "Company",
    "options": "Company"
+  },
+  {
+   "fieldname": "customer",
+   "fieldtype": "Link",
+   "label": "Customer",
+   "options": "Customer",
+   "description": "Customer for Sales Invoices. Will be auto-created from Tenant Name if left empty."
   },
   {
    "fieldname": "contact_section",
@@ -137,6 +145,7 @@
  "states": [],
  "track_changes": 1
 }
+
 
 
 

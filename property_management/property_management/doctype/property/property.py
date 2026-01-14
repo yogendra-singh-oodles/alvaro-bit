@@ -104,6 +104,127 @@ class Property(Document):
 		if self.owned_by_company and not self.asset_item:
 			self.create_asset_item()
 
+	def on_cancel(self):
+		"""Cancel property with cascade to children, contracts, and future payments"""
+		# Get all child properties
+		child_properties = frappe.get_all(
+			"Property",
+			filters={"parent_property": self.name},
+			fields=["name", "docstatus"]
+		)
+
+		# Get all linked rental contracts
+		rental_contracts = frappe.get_all(
+			"Rental Contract",
+			filters={"property": self.name},
+			fields=["name", "docstatus", "status"]
+		)
+
+		# Get future payments (Sales Invoices and Payment Entries linked to contracts)
+		future_payments = []
+		for contract in rental_contracts:
+			# Get Sales Invoices that might be linked to this contract
+			# Check via custom field if it exists, or via items that reference the property
+			invoices = []
+			
+			# Try custom field first (if it exists)
+			try:
+				# Check if custom field exists
+				custom_field_exists = frappe.db.exists("Custom Field", {"dt": "Sales Invoice", "fieldname": "custom_rental_contract"})
+				if custom_field_exists:
+					custom_invoices = frappe.get_all(
+						"Sales Invoice",
+						filters={
+							"docstatus": ["<", 2],
+							"custom_rental_contract": contract.name
+						},
+						fields=["name", "docstatus"]
+					)
+					invoices.extend(custom_invoices)
+			except Exception as e:
+				frappe.log_error(f"Error checking custom field for Sales Invoice: {str(e)}", "Property Cancel Cascade")
+			
+			# Also check via property item in invoice
+			try:
+				property_doc = frappe.get_doc("Property", self.name)
+				if property_doc.service_item:
+					item_invoices = frappe.get_all(
+						"Sales Invoice Item",
+						filters={
+							"item_code": property_doc.service_item
+						},
+						fields=["parent"],
+						pluck="parent"
+					)
+					# Get unique invoice names
+					item_invoices = list(set(item_invoices))
+					for inv_name in item_invoices:
+						if not any(inv.get("name") == inv_name for inv in invoices):
+							try:
+								inv_doc = frappe.get_doc("Sales Invoice", inv_name)
+								if inv_doc.docstatus < 2:
+									invoices.append({"name": inv_name, "docstatus": inv_doc.docstatus})
+							except:
+								pass
+			except Exception as e:
+				frappe.log_error(f"Error checking invoices via property item: {str(e)}", "Property Cancel Cascade")
+			
+			future_payments.extend([{"type": "Sales Invoice", "name": inv.get("name") or inv.name, "docstatus": inv.get("docstatus") or inv.docstatus} for inv in invoices])
+
+			# Get Payment Entries linked to invoices
+			for inv in invoices:
+				try:
+					inv_name = inv.get("name") or inv.name
+					payment_entries = frappe.get_all(
+						"Payment Entry Reference",
+						filters={
+							"reference_doctype": "Sales Invoice",
+							"reference_name": inv_name,
+							"parent": ["!=", ""]
+						},
+						fields=["parent"],
+						pluck="parent"
+					)
+					for pe_name in payment_entries:
+						try:
+							pe_doc = frappe.get_doc("Payment Entry", pe_name)
+							if pe_doc.docstatus < 2:
+								future_payments.append({"type": "Payment Entry", "name": pe_name, "docstatus": pe_doc.docstatus})
+						except:
+							pass
+				except Exception as e:
+					frappe.log_error(f"Error getting payment entries for invoice {inv.get('name', 'unknown')}: {str(e)}", "Property Cancel Cascade")
+
+		# Cancel child properties
+		for child in child_properties:
+			if child.docstatus == 1:  # Only cancel submitted properties
+				try:
+					child_doc = frappe.get_doc("Property", child.name)
+					child_doc.cancel()
+					frappe.msgprint(_("Cancelled child property: {0}").format(child.name))
+				except Exception as e:
+					frappe.log_error(f"Error cancelling child property {child.name}: {str(e)}", "Property Cancel Cascade")
+
+		# Cancel rental contracts
+		for contract in rental_contracts:
+			if contract.docstatus == 1:  # Only cancel submitted contracts
+				try:
+					contract_doc = frappe.get_doc("Rental Contract", contract.name)
+					contract_doc.cancel()
+					frappe.msgprint(_("Cancelled rental contract: {0}").format(contract.name))
+				except Exception as e:
+					frappe.log_error(f"Error cancelling rental contract {contract.name}: {str(e)}", "Property Cancel Cascade")
+
+		# Cancel future payments
+		for payment in future_payments:
+			if payment["docstatus"] == 1:  # Only cancel submitted payments
+				try:
+					payment_doc = frappe.get_doc(payment["type"], payment["name"])
+					payment_doc.cancel()
+					frappe.msgprint(_("Cancelled {0}: {1}").format(payment["type"], payment["name"]))
+				except Exception as e:
+					frappe.log_error(f"Error cancelling {payment['type']} {payment['name']}: {str(e)}", "Property Cancel Cascade")
+
 	def create_cost_center(self):
 		# Get property type prefix
 		type_prefix = self.get_property_type_prefix()

@@ -28,7 +28,7 @@ def setup_google_places_field():
 				"message": _("Google Places API Key field already exists in System Settings."),
 				"field_exists": True
 			}
-		
+
 		# Create custom field in System Settings
 		custom_field = frappe.get_doc({
 			"doctype": "Custom Field",
@@ -45,19 +45,19 @@ def setup_google_places_field():
 			"is_system_generated": 1,
 			"owner": "Administrator"
 		})
-		
+
 		custom_field.insert(ignore_permissions=True)
 		frappe.db.commit()
-		
+
 		# Clear cache to refresh System Settings
 		frappe.clear_cache(doctype="System Settings")
-		
+
 		return {
 			"status": "success",
 			"message": _("Google Places API Key field has been successfully added to System Settings. Please refresh the page and add your API key."),
 			"field_exists": True
 		}
-		
+
 	except Exception as e:
 		frappe.log_error(
 			f"Error creating Google Places API Key field: {str(e)}",
