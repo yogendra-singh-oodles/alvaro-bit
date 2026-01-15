@@ -1,7 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+*.egg
+.env
+.venv
+venv/
+env/
+
+# Node / Frontend
+node_modules/
+dist/
+build/
+
+# Frappe
+*.log
+*.sqlite3
+sites/
+assets/
+public/files/
+public/uploads/
+
+# OS files
 .DS_Store
-*.pyc
-*.egg-info
-*.swp
-tags
-node_modules
-__pycache__
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
+
+# Coverage / test
+htmlcov/
+.coverage
+.pytest_cache/
+
+# Bench
+logs/
+pids/

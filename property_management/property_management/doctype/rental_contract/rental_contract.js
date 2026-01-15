@@ -19,6 +19,24 @@ frappe.ui.form.on('Rental Contract', {
 			frm.set_df_property('installment_frequency', 'hidden', 1);
 			frm.set_df_property('installments_table', 'hidden', 1);
 		}
+
+		// Future payments: create Sales Invoices from installments
+		if (frm.doc.docstatus === 1 && frm.doc.generate_installments && (frm.doc.installments_table || []).length) {
+			frm.add_custom_button(__('Create Future Sales Invoices'), () => {
+				frappe.call({
+					method: 'property_management.property_management.doctype.rental_contract.rental_contract.create_future_sales_invoices',
+					args: {
+						rental_contract: frm.doc.name
+					},
+					freeze: true,
+					freeze_message: __('Creating Sales Invoices...')
+				}).then(r => {
+					const msg = (r && r.message && r.message.message) ? r.message.message : __('Done');
+					frappe.msgprint({ message: msg, indicator: 'green', title: __('Future Invoices') });
+					frm.reload_doc();
+				});
+			});
+		}
 	},
 
 	property: function (frm) {

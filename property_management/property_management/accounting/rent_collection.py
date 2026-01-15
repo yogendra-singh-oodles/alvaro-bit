@@ -18,6 +18,96 @@ from frappe.utils import flt, getdate, nowdate
 from frappe.model.document import Document
 
 
+def _doctype_has_field(doctype: str, fieldname: str) -> bool:
+	"""Safe meta check (works even if doctype/field differs across ERPNext versions)."""
+	try:
+		return frappe.get_meta(doctype).has_field(fieldname)
+	except Exception:
+		return False
+
+
+def _get_property_dimensions(property_doc) -> dict:
+	"""
+	Optional accounting dimensions to carry along with transactions.
+	Property holds these fields; we only apply them where the target doctype supports them.
+	"""
+	# Start with common fields used in this app (and common ERPNext setups)
+	dims = {
+		"project": getattr(property_doc, "project", None),
+		"branch": getattr(property_doc, "branch", None),
+		"department": getattr(property_doc, "department", None),
+	}
+
+	# Extend with ERPNext Accounting Dimensions (if configured)
+	try:
+		from erpnext.accounts.doctype.accounting_dimension.accounting_dimension import get_dimensions
+
+		dimension_filters, _defaults_map = get_dimensions(with_cost_center_and_project=True)
+		for d in dimension_filters or []:
+			fieldname = getattr(d, "fieldname", None) or (d.get("fieldname") if isinstance(d, dict) else None)
+			if not fieldname:
+				continue
+			# Skip cost_center here (handled explicitly)
+			if fieldname == "cost_center":
+				continue
+			val = getattr(property_doc, fieldname, None)
+			if val:
+				dims[fieldname] = val
+	except Exception:
+		# If ERPNext isn't present or dimensions aren't configured, keep base dims
+		pass
+
+	return dims
+
+
+def _apply_dimensions_to_je_account_row(row: dict, property_doc) -> dict:
+	"""Apply dimensions to a Journal Entry Account row dict if fields exist."""
+	dims = _get_property_dimensions(property_doc)
+	for fieldname, value in dims.items():
+		if not value:
+			continue
+		if _doctype_has_field("Journal Entry Account", fieldname):
+			row[fieldname] = value
+	return row
+
+
+def _mark_installment_paid_from_payment_entry(payment_entry_doc, sales_invoice_name: str) -> None:
+	"""
+	If Sales Invoice is linked to a Rental Contract (custom_rental_contract),
+	mark the matching installment as Paid and store payment entry reference.
+	"""
+	try:
+		if not sales_invoice_name or not frappe.db.exists("Sales Invoice", sales_invoice_name):
+			return
+
+		if not _doctype_has_field("Sales Invoice", "custom_rental_contract"):
+			return
+
+		contract_name = frappe.db.get_value("Sales Invoice", sales_invoice_name, "custom_rental_contract")
+		if not contract_name or not frappe.db.exists("Rental Contract", contract_name):
+			return
+
+		contract = frappe.get_doc("Rental Contract", contract_name)
+		updated = False
+		for inst in (contract.installments_table or []):
+			if getattr(inst, "sales_invoice", None) == sales_invoice_name:
+				if hasattr(inst, "status"):
+					inst.status = "Paid"
+				if hasattr(inst, "payment_entry"):
+					inst.payment_entry = payment_entry_doc.name
+				updated = True
+
+		if updated:
+			contract.save(ignore_permissions=True)
+			frappe.db.commit()
+
+	except Exception as e:
+		frappe.log_error(
+			f"Error marking installment paid from Payment Entry {payment_entry_doc.name}: {str(e)}",
+			"Rental Installment Payment Update Error"
+		)
+
+
 def handle_rent_collection_from_sales_invoice(doc, method):
 	"""
 	Handle rent collection when Sales Invoice is submitted.
@@ -29,23 +119,48 @@ def handle_rent_collection_from_sales_invoice(doc, method):
 	# Check if this invoice contains property rental items
 	property_items = get_property_rental_items(doc)
 	if not property_items:
+		# Log for debugging
+		frappe.log_error(
+			f"No property rental items found in Sales Invoice {doc.name}. Items: {[i.item_code for i in (doc.items or [])]}",
+			"Rent Collection Debug"
+		)
 		return
 	
 	# Process each property rental item
 	for item in property_items:
 		property_name = get_property_from_item(item.item_code)
 		if not property_name:
+			frappe.log_error(
+				f"Property not found for item {item.item_code} in Sales Invoice {doc.name}",
+				"Rent Collection Debug"
+			)
 			continue
 		
-		property_doc = frappe.get_doc("Property", property_name)
+		try:
+			property_doc = frappe.get_doc("Property", property_name)
+		except Exception as e:
+			frappe.log_error(
+				f"Error loading Property {property_name}: {str(e)}",
+				"Rent Collection Error"
+			)
+			continue
 		
 		# Only process managed properties (not company-owned)
 		if property_doc.owned_by_company:
+			frappe.msgprint(
+				_("Property {0} is company-owned. Rent collection Journal Entry skipped (only for managed properties).").format(property_doc.name),
+				indicator="blue"
+			)
 			continue
 		
 		# Get accounting settings
 		accounting_settings = get_accounting_settings(doc.company)
 		if not accounting_settings:
+			frappe.msgprint(
+				_("Property Accounting Settings not found for company {0}. Please configure in Property Management > Property Accounting Settings.").format(doc.company),
+				indicator="orange",
+				alert=True
+			)
 			frappe.log_error(
 				f"Property Accounting Settings not found for company {doc.company}",
 				"Rent Collection Accounting Error"
@@ -56,6 +171,10 @@ def handle_rent_collection_from_sales_invoice(doc, method):
 		rent_amount = flt(item.base_amount) or flt(item.amount)
 		
 		if rent_amount <= 0:
+			frappe.log_error(
+				f"Rent amount is 0 or negative for item {item.item_code} in Sales Invoice {doc.name}",
+				"Rent Collection Debug"
+			)
 			continue
 		
 		# Step A: Create Journal Entry for rent collection
@@ -136,6 +255,9 @@ def handle_rent_collection_from_payment_entry(doc, method):
 				payment_entry=doc
 			)
 
+		# Update Rental Contract installment status (if invoice is linked to contract)
+		_mark_installment_paid_from_payment_entry(doc, invoice.name)
+
 
 def create_rent_collection_journal_entry(doc, property_doc, accounting_settings, rent_amount, item, payment_entry=None):
 	"""
@@ -152,8 +274,33 @@ def create_rent_collection_journal_entry(doc, property_doc, accounting_settings,
 			bank_account = accounting_settings.default_bank_account
 		
 		if not bank_account:
+			# Try to get default bank account from company
+			try:
+				company_doc = frappe.get_doc("Company", doc.company)
+				# Try to get default bank account from company settings
+				bank_accounts = frappe.get_all(
+					"Account",
+					filters={
+						"company": doc.company,
+						"account_type": "Bank",
+						"is_group": 0
+					},
+					fields=["name"],
+					limit=1
+				)
+				if bank_accounts:
+					bank_account = bank_accounts[0].name
+			except:
+				pass
+		
+		if not bank_account:
+			frappe.msgprint(
+				_("Bank account not found for rent collection. Please set Default Bank Account in Property Accounting Settings or Company settings."),
+				indicator="orange",
+				alert=True
+			)
 			frappe.log_error(
-				f"Bank account not found for rent collection. Property: {property_doc.name}",
+				f"Bank account not found for rent collection. Property: {property_doc.name}, Company: {doc.company}",
 				"Rent Collection Accounting Error"
 			)
 			return
@@ -166,22 +313,24 @@ def create_rent_collection_journal_entry(doc, property_doc, accounting_settings,
 		journal_entry.user_remark = f"Rent Collection - Property: {property_doc.name}, Invoice: {doc.name}"
 		
 		# Debit: Bank Account
-		journal_entry.append("accounts", {
+		debit_row = {
 			"account": bank_account,
 			"debit_in_account_currency": rent_amount,
 			"cost_center": property_doc.cost_center,
 			"reference_type": doc.doctype,
 			"reference_name": doc.name
-		})
+		}
+		journal_entry.append("accounts", _apply_dimensions_to_je_account_row(debit_row, property_doc))
 		
 		# Credit: Client Funds Payable
-		journal_entry.append("accounts", {
+		credit_row = {
 			"account": accounting_settings.client_funds_payable_account,
 			"credit_in_account_currency": rent_amount,
 			"cost_center": property_doc.cost_center,
 			"party_type": "Customer" if doc.doctype == "Sales Invoice" else None,
 			"party": doc.customer if doc.doctype == "Sales Invoice" else None
-		})
+		}
+		journal_entry.append("accounts", _apply_dimensions_to_je_account_row(credit_row, property_doc))
 		
 		journal_entry.save(ignore_permissions=True)
 		journal_entry.submit()
@@ -237,18 +386,20 @@ def create_management_fee_journal_entry(property_doc, accounting_settings, rent_
 		journal_entry.user_remark = f"Management Fee - Property: {property_doc.name}, Invoice: {original_doc.name}"
 		
 		# Debit: Client Funds Payable (reduces liability)
-		journal_entry.append("accounts", {
+		debit_row = {
 			"account": accounting_settings.client_funds_payable_account,
 			"debit_in_account_currency": management_fee,
 			"cost_center": property_doc.cost_center
-		})
+		}
+		journal_entry.append("accounts", _apply_dimensions_to_je_account_row(debit_row, property_doc))
 		
 		# Credit: Property Management Fees Earned (income)
-		journal_entry.append("accounts", {
+		credit_row = {
 			"account": accounting_settings.property_management_fees_account,
 			"credit_in_account_currency": management_fee,
 			"cost_center": property_doc.cost_center
-		})
+		}
+		journal_entry.append("accounts", _apply_dimensions_to_je_account_row(credit_row, property_doc))
 		
 		journal_entry.save(ignore_permissions=True)
 		journal_entry.submit()
@@ -318,18 +469,20 @@ def create_owner_payment_journal_entry(property, owner, amount, payment_date=Non
 		journal_entry.user_remark = f"Owner Payment - Property: {property_doc.name}, Owner: {owner_name}"
 		
 		# Debit: Client Funds Payable (reduces liability)
-		journal_entry.append("accounts", {
+		debit_row = {
 			"account": accounting_settings.client_funds_payable_account,
 			"debit_in_account_currency": flt(amount),
 			"cost_center": cost_center
-		})
+		}
+		journal_entry.append("accounts", _apply_dimensions_to_je_account_row(debit_row, property_doc))
 		
 		# Credit: Bank Account (money leaving)
-		journal_entry.append("accounts", {
+		credit_row = {
 			"account": bank_account,
 			"credit_in_account_currency": flt(amount),
 			"cost_center": cost_center
-		})
+		}
+		journal_entry.append("accounts", _apply_dimensions_to_je_account_row(credit_row, property_doc))
 		
 		journal_entry.save(ignore_permissions=True)
 		journal_entry.submit()

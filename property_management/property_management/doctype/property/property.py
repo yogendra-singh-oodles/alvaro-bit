@@ -83,6 +83,26 @@ class Property(Document):
 		if not self.owned_by_company and self.auto_calculate_fee:
 			# Calculate management fee on server-side
 			self.calculate_management_fee()
+		
+		# Update cost center is_group if it exists and property is_group changed
+		if self.cost_center and self.name:
+			# Check if is_group changed
+			if frappe.db.exists("Property", self.name):
+				old_doc = frappe.get_doc("Property", self.name)
+				if old_doc.is_group != self.is_group:
+					# Update cost center is_group
+					try:
+						cost_center_doc = frappe.get_doc("Cost Center", self.cost_center)
+						cost_center_doc.is_group = 1 if self.is_group else 0
+						cost_center_doc.save(ignore_permissions=True)
+						frappe.msgprint(
+							_("Cost Center {0} updated: Is Group = {1}").format(
+								self.cost_center, "Yes" if self.is_group else "No"
+							),
+							indicator="blue"
+						)
+					except Exception as e:
+						frappe.log_error(f"Error updating cost center is_group: {str(e)}", "Property Update Cost Center")
 
 	def calculate_management_fee(self):
 		"""Calculate management fee based on total rent from active rental contracts"""
@@ -516,6 +536,21 @@ class Property(Document):
 			else:
 				meter.previous_reading = None
 				meter.consumption = 0
+
+
+@frappe.whitelist()
+def get_child_properties(parent_property: str):
+	"""Return child properties for rendering inside the parent Property form."""
+	if not parent_property:
+		return []
+
+	children = frappe.get_all(
+		"Property",
+		filters={"parent_property": parent_property, "docstatus": ["!=", 2]},
+		fields=["name", "property_name", "status", "docstatus", "is_group", "modified"],
+		order_by="modified desc",
+	)
+	return children
 
 @frappe.whitelist()
 def get_total_rent(property):

@@ -10,6 +10,7 @@
   "field_order": [
   "contract_details_section",
   "naming_series",
+    "amended_from",
   "property",
   "tenant",
   "column_break_1",
@@ -29,6 +30,8 @@
   "generate_installments",
   "installment_frequency",
   "installments_table",
+  "invoice_section",
+  "auto_create_sales_invoices",
   "contract_document_section",
   "contract_document",
   "notes_section",
@@ -39,6 +42,16 @@
    "fieldname": "contract_details_section",
    "fieldtype": "Section Break",
    "label": "Contract Details"
+  },
+     {
+   "fieldname": "amended_from",
+   "fieldtype": "Link",
+   "label": "Amended From",
+   "options": "Rental Contract",
+   "read_only": 1,
+   "no_copy": 1,
+   "print_hide": 1,
+   "hidden": 1
   },
   {
    "fieldname": "naming_series",
@@ -137,6 +150,7 @@
    "fieldtype": "Currency",
    "in_list_view": 1,
    "label": "Total Rent",
+   "description": "Total Rent per billing period (typically Monthly). Auto-calculated as Basic Rent + Utility Costs when enabled.",
    "reqd": 1
   },
   {
@@ -172,6 +186,18 @@
    "options": "Rental Contract Installment"
   },
   {
+   "fieldname": "invoice_section",
+   "fieldtype": "Section Break",
+   "label": "Future Payments"
+  },
+  {
+   "default": 1,
+   "fieldname": "auto_create_sales_invoices",
+   "fieldtype": "Check",
+   "label": "Auto Create Future Sales Invoices",
+   "description": "If enabled, the system will create future Sales Invoices based on the Installments when the contract is submitted."
+  },
+  {
    "fieldname": "contract_document_section",
    "fieldtype": "Section Break",
    "label": "Contract Document"
@@ -193,6 +219,7 @@
   }
  ],
  "index_web_pages_for_search": 1,
+ "is_submittable": 1,
  "links": [],
  "modified": "2024-01-01 00:00:00.000000",
  "modified_by": "Administrator",
@@ -203,6 +230,7 @@
  "permissions": [
   {
    "create": 1,
+   "cancel": 1,
    "delete": 1,
    "email": 1,
    "export": 1,

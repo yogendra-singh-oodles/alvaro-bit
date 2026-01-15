@@ -4,7 +4,7 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import flt, getdate, add_months, add_years, date_diff
+from frappe.utils import flt, getdate, add_months, add_years, nowdate
 
 
 class RentalContract(Document):
@@ -54,27 +54,25 @@ class RentalContract(Document):
 			increment_months = 12
 		else:
 			increment_months = 1
-		
-		# Calculate number of installments
-		total_days = date_diff(end_date, start_date)
-		if increment_months == 1:
-			# Approximate months
-			num_installments = int((total_days / 30) + 1)
-		elif increment_months == 3:
-			num_installments = int((total_days / 90) + 1)
+
+		# NOTE:
+		# `total_rent` in this doctype is calculated as Basic Rent + Utility Costs.
+		# That represents the rent amount *per billing period* (typically monthly),
+		# not the total for the entire contract duration. So we should NOT divide it
+		# by number of installments.
+		#
+		# For quarterly/yearly, we bill multiple months at once (3/12).
+		multiplier = 1
+		if increment_months == 3:
+			multiplier = 3
 		elif increment_months == 12:
-			num_installments = int((total_days / 365) + 1)
-		else:
-			num_installments = 1
-		
-		# Calculate installment amount
-		installment_amount = flt(self.total_rent) / num_installments if num_installments > 0 else self.total_rent
-		
-		# Generate installments
+			multiplier = 12
+
+		installment_amount = flt(self.total_rent) * multiplier
+
+		# Generate installments by stepping dates (no day-based approximation)
 		current_date = start_date
-		installment_num = 1
-		
-		while current_date <= end_date and installment_num <= num_installments:
+		while current_date <= end_date:
 			installment = self.append("installments_table", {
 				"installment_date": current_date,
 				"installment_amount": installment_amount,
@@ -88,16 +86,6 @@ class RentalContract(Document):
 				current_date = add_months(current_date, 3)
 			elif increment_months == 12:
 				current_date = add_years(current_date, 1)
-			
-			installment_num += 1
-		
-		# Adjust last installment to account for rounding
-		if len(self.installments_table) > 0:
-			total_installment_amount = sum(flt(inst.installment_amount) for inst in self.installments_table)
-			if total_installment_amount != self.total_rent:
-				# Adjust last installment
-				diff = flt(self.total_rent) - total_installment_amount
-				self.installments_table[-1].installment_amount = flt(self.installments_table[-1].installment_amount) + diff
 	
 	def on_update(self):
 		"""Update property management fee when rental contract is updated"""
@@ -111,6 +99,14 @@ class RentalContract(Document):
 		
 		# Update property management fee
 		self.update_property_management_fee()
+
+		# Auto create future Sales Invoices if enabled
+		if getattr(self, "auto_create_sales_invoices", 0) and getattr(self, "generate_installments", 0):
+			try:
+				create_future_sales_invoices(self.name)
+			except Exception:
+				# Don't block submit - log and continue
+				frappe.log_error(f"Failed to auto-create future Sales Invoices for Rental Contract {self.name}", "Rental Contract Auto Invoices")
 	
 	def on_cancel(self):
 		"""Update property management fee when rental contract is cancelled"""
@@ -140,3 +136,159 @@ class RentalContract(Document):
 				f"Error updating management fee for Property {self.property}: {str(e)}",
 				"Rental Contract Update Management Fee Error"
 			)
+
+
+@frappe.whitelist()
+def create_future_sales_invoices(rental_contract: str):
+	"""
+	Create future Sales Invoices based on Rental Contract installments.
+
+	- Creates one Sales Invoice per installment (Draft)
+	- Links Sales Invoice to installment row (sales_invoice) and sets status to 'Invoiced'
+	- Sets cost_center and (if present) accounting dimensions from Property (project/branch/department)
+	"""
+	if not rental_contract:
+		frappe.throw(_("Rental Contract is required"))
+
+	contract = frappe.get_doc("Rental Contract", rental_contract)
+
+	if contract.docstatus != 1:
+		frappe.throw(_("Please submit the Rental Contract before creating future Sales Invoices"))
+
+	if not contract.property or not contract.tenant:
+		frappe.throw(_("Please set Property and Tenant in the Rental Contract"))
+
+	if not contract.generate_installments or not contract.installments_table:
+		frappe.throw(_("No installments found. Please enable 'Generate Installments' and save the contract first."))
+
+	property_doc = frappe.get_doc("Property", contract.property)
+	tenant_doc = frappe.get_doc("Tenant", contract.tenant)
+
+	if not tenant_doc.customer:
+		# Tenant.validate should auto-create, but handle edge case
+		tenant_doc.save(ignore_permissions=True)
+
+	customer = tenant_doc.customer
+	if not customer:
+		frappe.throw(_("Customer not found for Tenant. Please open Tenant and save to auto-create Customer."))
+
+	if not property_doc.service_item:
+		frappe.throw(_("Property Service Item not found. Please submit the Property to auto-create the rental service item."))
+
+	company = property_doc.company
+	if not company:
+		frappe.throw(_("Company not found on Property."))
+
+	created = []
+	skipped = 0
+
+	# Determine if Sales Invoice has the custom field
+	si_has_contract_field = False
+	try:
+		si_has_contract_field = frappe.get_meta("Sales Invoice").has_field("custom_rental_contract")
+	except Exception:
+		si_has_contract_field = False
+
+	# Meta checks for optional dimension fields
+	def _has_field(doctype, fieldname):
+		try:
+			return frappe.get_meta(doctype).has_field(fieldname)
+		except Exception:
+			return False
+
+	# Apply common + ERPNext Accounting Dimensions (if configured)
+	def _get_dimension_fieldnames():
+		fieldnames = set(["project", "branch", "department"])
+		try:
+			from erpnext.accounts.doctype.accounting_dimension.accounting_dimension import get_dimensions
+			dimension_filters, _defaults = get_dimensions(with_cost_center_and_project=True)
+			for d in dimension_filters or []:
+				fn = getattr(d, "fieldname", None) or (d.get("fieldname") if isinstance(d, dict) else None)
+				if fn:
+					fieldnames.add(fn)
+		except Exception:
+			pass
+		return sorted(fieldnames)
+
+	dimension_fieldnames = _get_dimension_fieldnames()
+	si_dimension_fields = {fn: _has_field("Sales Invoice", fn) for fn in dimension_fieldnames}
+	sii_has_cost_center = _has_field("Sales Invoice Item", "cost_center")
+	sii_dimension_fields = {fn: _has_field("Sales Invoice Item", fn) for fn in dimension_fieldnames}
+
+	# Only create invoices for future installments (>= today)
+	today = getdate(nowdate())
+
+	for inst in contract.installments_table:
+		# Skip cancelled / already linked
+		if getattr(inst, "status", None) == "Cancelled":
+			skipped += 1
+			continue
+		if getattr(inst, "sales_invoice", None):
+			skipped += 1
+			continue
+
+		inst_date = getdate(inst.installment_date) if inst.installment_date else None
+		if not inst_date or inst_date < today:
+			# only future installments
+			skipped += 1
+			continue
+
+		amount = flt(inst.installment_amount or 0)
+		if amount <= 0:
+			skipped += 1
+			continue
+
+		si = frappe.new_doc("Sales Invoice")
+		si.customer = customer
+		si.company = company
+		si.posting_date = inst_date
+		si.due_date = inst_date
+		si.remarks = f"Rental payment for {contract.property} (Contract: {contract.name})"
+
+		if si_has_contract_field:
+			si.custom_rental_contract = contract.name
+
+		# Optional dimensions from Property (generic)
+		for fn in dimension_fieldnames:
+			if not si_dimension_fields.get(fn):
+				continue
+			val = getattr(property_doc, fn, None)
+			if val:
+				setattr(si, fn, val)
+
+		item_row = {
+			"item_code": property_doc.service_item,
+			"qty": 1,
+			"rate": amount,
+			"amount": amount,
+		}
+		if sii_has_cost_center and property_doc.cost_center:
+			item_row["cost_center"] = property_doc.cost_center
+		for fn in dimension_fieldnames:
+			if not sii_dimension_fields.get(fn):
+				continue
+			# Skip cost_center here (handled above)
+			if fn == "cost_center":
+				continue
+			val = getattr(property_doc, fn, None)
+			if val:
+				item_row[fn] = val
+		si.append("items", item_row)
+
+		si.insert(ignore_permissions=True)
+
+		# Update installment row
+		inst.sales_invoice = si.name
+		if hasattr(inst, "status"):
+			inst.status = "Invoiced"
+
+		created.append(si.name)
+
+	contract.save(ignore_permissions=True)
+	frappe.db.commit()
+
+	return {
+		"created": created,
+		"skipped": skipped,
+		"message": _("Created {0} Sales Invoices. Skipped {1} installments.").format(len(created), skipped)
+	}

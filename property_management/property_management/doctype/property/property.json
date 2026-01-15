@@ -33,6 +33,11 @@
   "parent_property",
   "is_group",
   "assigned_to_user",
+  "accounting_dimensions_section",
+  "project",
+  "column_break_dimensions",
+  "branch",
+  "department",
   "auto_created_section",
   "cost_center",
   "cost_center_id",
@@ -62,6 +67,8 @@
   "images",
   "inventory_section",
   "inventory_table",
+  "child_properties_section",
+  "child_properties_html",
   "tree_details_section",
   "lft",
   "rgt",
@@ -201,6 +208,7 @@
    "fieldname": "google_places_id",
    "fieldtype": "Data",
    "label": "Google Places ID",
+   "length": 500,
    "allow_on_submit": 1
   },
   {
@@ -237,6 +245,36 @@
    "fieldtype": "Link",
    "label": "Assigned To User",
    "options": "User",
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "accounting_dimensions_section",
+   "fieldtype": "Section Break",
+   "label": "Accounting Dimensions"
+  },
+  {
+   "fieldname": "project",
+   "fieldtype": "Link",
+   "label": "Project",
+   "options": "Project",
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "column_break_dimensions",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "branch",
+   "fieldtype": "Link",
+   "label": "Branch",
+   "options": "Branch",
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "department",
+   "fieldtype": "Link",
+   "label": "Department",
+   "options": "Department",
    "allow_on_submit": 1
   },
   {
@@ -414,6 +452,18 @@
    "label": "Inventory",
    "options": "Property Inventory",
    "allow_on_submit": 1
+  },
+  {
+   "fieldname": "child_properties_section",
+   "fieldtype": "Section Break",
+   "label": "Child Properties",
+   "depends_on": "eval:doc.is_group"
+  },
+  {
+   "fieldname": "child_properties_html",
+   "fieldtype": "HTML",
+   "label": "Child Properties",
+   "read_only": 1
   },
   {
    "fieldname": "tree_details_section",

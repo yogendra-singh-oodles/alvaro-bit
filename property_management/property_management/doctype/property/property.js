@@ -101,6 +101,9 @@ frappe.ui.form.on('Property', {
 
 		// Setup image carousel
 		setup_image_carousel(frm);
+
+		// Render child properties list inside parent property (requirement: see children within parent)
+		render_child_properties_section(frm);
 		
 		// Preserve optional field values on refresh
 		// Ensure fields like notes, description, etc. don't get cleared
@@ -136,6 +139,26 @@ frappe.ui.form.on('Property', {
 				frm.set_value('is_group', 1);
 			}
 		}
+	},
+
+	is_group: function(frm) {
+		// Show info message about is_group behavior
+		if (frm.doc.cost_center && frm.doc.name) {
+			if (frm.doc.is_group) {
+				frappe.show_alert({
+					message: __('Note: Group Cost Centers cannot be used in Sales Invoice/Journal Entry. Uncheck "Is Group" if you need to use this cost center in accounting entries.'),
+					indicator: 'blue'
+				}, 5);
+			} else {
+				frappe.show_alert({
+					message: __('Cost Center will be updated to allow use in Sales Invoice/Journal Entry.'),
+					indicator: 'green'
+				}, 3);
+			}
+		}
+
+		// Re-render child properties section immediately when toggling Is Group
+		render_child_properties_section(frm);
 	},
 
 	owned_by_company: function(frm) {
@@ -405,6 +428,132 @@ frappe.ui.form.on('Property', {
 		}
 	}
 });
+
+function render_child_properties_section(frm) {
+	if (!frm || !frm.doc) return;
+
+	// If the HTML field doesn't exist (older schema), skip safely
+	if (!frm.fields_dict.child_properties_html) return;
+
+	// For unsaved documents, we can’t have children yet (needs a parent name in DB)
+	if (frm.is_new() || !frm.doc.name) {
+		frm.fields_dict.child_properties_html.$wrapper.html(
+			`<div class="text-muted">${__('Save this Property first to manage child properties.')}</div>`
+		);
+		return;
+	}
+
+	// Only render for potential parents
+	if (!frm.doc.is_group) {
+		// Clear any auto-refresh timer if we are no longer a group
+		if (frm.__child_properties_refresh_timer) {
+			clearInterval(frm.__child_properties_refresh_timer);
+			frm.__child_properties_refresh_timer = null;
+		}
+		frm.fields_dict.child_properties_html.$wrapper.html(
+			`<div class="text-muted">${__('This property is not marked as a group. Enable "Is Group" to manage child properties.')}</div>`
+		);
+		return;
+	}
+
+	// Add quick action to create a child property
+	if (!frm.__child_properties_buttons_added) {
+		frm.__child_properties_buttons_added = true;
+
+		frm.add_custom_button(__('Create Child Property'), function() {
+			frappe.new_doc('Property', {
+				parent_property: frm.doc.name,
+				company: frm.doc.company,
+				owned_by_company: frm.doc.owned_by_company ? 1 : 0
+			});
+		}, __('Child Properties'));
+
+		frm.add_custom_button(__('Refresh Child Properties'), function() {
+			render_child_properties_section(frm);
+		}, __('Child Properties'));
+	}
+
+	frm.fields_dict.child_properties_html.$wrapper.html(
+		`<div class="text-muted">${__('Loading child properties...')}</div>`
+	);
+
+	frappe.call({
+		method: 'property_management.property_management.doctype.property.property.get_child_properties',
+		args: { parent_property: frm.doc.name },
+		callback: function(r) {
+			const rows = (r && r.message) ? r.message : [];
+
+			if (!rows.length) {
+				frm.fields_dict.child_properties_html.$wrapper.html(
+					`<div class="text-muted">${__('No child properties found for this parent.')}</div>`
+				);
+				return;
+			}
+
+			const esc = frappe.utils.escape_html;
+			const last_updated = frappe.datetime ? frappe.datetime.now_datetime() : '';
+			const table = `
+				<div style="margin-top: 8px;">
+					<div class="text-muted" style="font-size: 11px; margin-bottom: 6px;">
+						${__('Last updated')}: ${esc(last_updated)}
+					</div>
+					<table class="table table-bordered" style="background: #fff;">
+						<thead>
+							<tr>
+								<th>${__('Property')}</th>
+								<th style="width: 140px;">${__('Status')}</th>
+								<th style="width: 120px;">${__('DocStatus')}</th>
+								<th style="width: 110px;">${__('Is Group')}</th>
+							</tr>
+						</thead>
+						<tbody>
+							${rows.map(row => {
+								const name = row.name;
+								const label = row.property_name || row.name;
+								const url = `/app/property/${encodeURIComponent(name)}`;
+								return `
+									<tr>
+										<td><a href="${url}">${esc(label)}</a><div class="text-muted" style="font-size: 11px;">${esc(name)}</div></td>
+										<td>${esc(row.status || '')}</td>
+										<td>${row.docstatus}</td>
+										<td>${row.is_group ? __('Yes') : __('No')}</td>
+									</tr>
+								`;
+							}).join('')}
+						</tbody>
+					</table>
+				</div>
+			`;
+
+			frm.fields_dict.child_properties_html.$wrapper.html(table);
+
+			// Auto-refresh: if user edits child in another tab/back navigation, refresh parent list periodically
+			if (!frm.__child_properties_refresh_timer) {
+				frm.__child_properties_refresh_timer = setInterval(() => {
+					try {
+						// Stop if user navigated away
+						if (!window.cur_frm || cur_frm.doctype !== 'Property' || !cur_frm.doc || cur_frm.doc.name !== frm.doc.name) {
+							clearInterval(frm.__child_properties_refresh_timer);
+							frm.__child_properties_refresh_timer = null;
+							return;
+						}
+						// Refresh silently (no extra buttons)
+						render_child_properties_section(frm);
+					} catch (e) {
+						// Safety: prevent runaway timers
+						clearInterval(frm.__child_properties_refresh_timer);
+						frm.__child_properties_refresh_timer = null;
+					}
+				}, 15000);
+			}
+		},
+		error: function() {
+			frm.fields_dict.child_properties_html.$wrapper.html(
+				`<div class="text-danger">${__('Failed to load child properties. Please check Error Log.')}</div>`
+			);
+		}
+	});
+}
 
 // Owner Payment Dialog
 function show_owner_payment_dialog(frm) {

@@ -40,17 +40,19 @@
   },
   {
    "default": "Pending",
+   "allow_on_submit": 1,
    "fieldname": "status",
    "fieldtype": "Select",
    "in_list_view": 1,
    "label": "Status",
-   "options": "Pending\nPaid\nOverdue\nCancelled"
+   "options": "Pending\nInvoiced\nPaid\nOverdue\nCancelled"
   },
   {
    "fieldname": "column_break_3",
    "fieldtype": "Column Break"
   },
   {
+   "allow_on_submit": 1,
    "fieldname": "sales_invoice",
    "fieldtype": "Link",
    "label": "Sales Invoice",
@@ -58,6 +60,7 @@
    "read_only": 1
   },
   {
+   "allow_on_submit": 1,
    "fieldname": "payment_entry",
    "fieldtype": "Link",
    "label": "Payment Entry",
@@ -79,4 +82,5 @@
  "states": [],
  "track_changes": 1
 }
+
 
