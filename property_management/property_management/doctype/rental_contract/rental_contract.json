@@ -1,0 +1,262 @@
+{
+ "actions": [],
+ "allow_import": 1,
+ "allow_rename": 1,
+ "autoname": "naming_series:",
+ "creation": "2024-01-01 00:00:00.000000",
+ "doctype": "DocType",
+ "document_type": "Document",
+ "engine": "InnoDB",
+  "field_order": [
+  "contract_details_section",
+  "naming_series",
+    "amended_from",
+  "property",
+  "tenant",
+  "column_break_1",
+   "property_owner_name",
+  "status",
+  "rental_period_section",
+  "rental_from",
+  "column_break_2",
+  "rental_to",
+  "rental_amounts_section",
+  "basic_rent",
+  "utility_costs",
+  "column_break_3",
+  "total_rent",
+  "auto_calculate_total",
+  "installments_section",
+  "generate_installments",
+  "installment_frequency",
+  "installments_table",
+  "invoice_section",
+  "auto_create_sales_invoices",
+  "contract_document_section",
+  "contract_document",
+  "notes_section",
+  "notes"
+ ],
+ "fields": [
+  {
+   "fieldname": "contract_details_section",
+   "fieldtype": "Section Break",
+   "label": "Contract Details"
+  },
+     {
+   "fieldname": "amended_from",
+   "fieldtype": "Link",
+   "label": "Amended From",
+   "options": "Rental Contract",
+   "read_only": 1,
+   "no_copy": 1,
+   "print_hide": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "label": "Series",
+   "options": "RENT-CONT-",
+   "reqd": 1,
+   "set_only_once": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "property",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Property",
+   "options": "Property",
+   "reqd": 1
+  },
+  {
+   "fieldname": "tenant",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Tenant",
+   "options": "Tenant",
+   "reqd": 1
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "property_owner_name",
+   "fieldtype": "Data",
+   "label": "Owner",
+   "reqd": 1
+  },
+  {
+   "default": "Draft",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "options": "Draft\nActive\nExpired\nCancelled"
+  },
+  {
+   "fieldname": "rental_period_section",
+   "fieldtype": "Section Break",
+   "label": "Rental Period"
+  },
+  {
+   "fieldname": "rental_from",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Rental From",
+   "reqd": 1
+  },
+  {
+   "fieldname": "column_break_2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "rental_to",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Rental To",
+   "reqd": 1
+  },
+  {
+   "fieldname": "rental_amounts_section",
+   "fieldtype": "Section Break",
+   "label": "Rental Amounts"
+  },
+  {
+   "fieldname": "basic_rent",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Basic Rent",
+   "reqd": 1
+  },
+  {
+   "fieldname": "utility_costs",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Utility Costs",
+   "reqd": 1
+  },
+  {
+   "fieldname": "column_break_3",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "total_rent",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Total Rent",
+   "description": "Total Rent per billing period (typically Monthly). Auto-calculated as Basic Rent + Utility Costs when enabled.",
+   "reqd": 1
+  },
+  {
+   "default": 1,
+   "fieldname": "auto_calculate_total",
+   "fieldtype": "Check",
+   "label": "Auto Calculate Total"
+  },
+  {
+   "fieldname": "installments_section",
+   "fieldtype": "Section Break",
+   "label": "Payment Installments"
+  },
+  {
+   "default": 0,
+   "fieldname": "generate_installments",
+   "fieldtype": "Check",
+   "label": "Generate Installments"
+  },
+  {
+   "default": "Monthly",
+   "depends_on": "eval:doc.generate_installments == 1",
+   "fieldname": "installment_frequency",
+   "fieldtype": "Select",
+   "label": "Installment Frequency",
+   "options": "Monthly\nQuarterly\nYearly"
+  },
+  {
+   "depends_on": "eval:doc.generate_installments == 1",
+   "fieldname": "installments_table",
+   "fieldtype": "Table",
+   "label": "Installments",
+   "options": "Rental Contract Installment"
+  },
+  {
+   "fieldname": "invoice_section",
+   "fieldtype": "Section Break",
+   "label": "Future Payments"
+  },
+  {
+   "default": 1,
+   "fieldname": "auto_create_sales_invoices",
+   "fieldtype": "Check",
+   "label": "Auto Create Future Sales Invoices",
+   "description": "If enabled, the system will create future Sales Invoices based on the Installments when the contract is submitted."
+  },
+  {
+   "fieldname": "contract_document_section",
+   "fieldtype": "Section Break",
+   "label": "Contract Document"
+  },
+  {
+   "fieldname": "contract_document",
+   "fieldtype": "Attach",
+   "label": "Contract Document"
+  },
+  {
+   "fieldname": "notes_section",
+   "fieldtype": "Section Break",
+   "label": "Notes"
+  },
+  {
+   "fieldname": "notes",
+   "fieldtype": "Text Editor",
+   "label": "Notes"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "is_submittable": 1,
+ "links": [],
+ "modified": "2024-01-01 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Property Management",
+ "name": "Rental Contract",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "cancel": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Property Manager",
+   "share": 1,
+   "submit": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}
+
+
+
+
+
+
+
+
+
+
+
+

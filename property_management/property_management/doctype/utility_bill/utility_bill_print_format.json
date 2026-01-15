@@ -1,0 +1,36 @@
+{
+ "actions": [],
+ "align_labels_right": 0,
+ "creation": "2024-01-01 00:00:00.000000",
+ "custom_format": 1,
+ "disabled": 0,
+ "doc_type": "Utility Bill",
+ "doctype": "Print Format",
+ "font": "Default",
+ "font_size": 12,
+ "html": "<div class=\"print-format\">\n\t<div class=\"print-heading\">\n\t\t<h2>UTILITY BILL</h2>\n\t</div>\n\t\n\t<div class=\"row\">\n\t\t<div class=\"col-xs-6\">\n\t\t\t<p><strong>Property:</strong> {{ doc.property }}</p>\n\t\t\t<p><strong>Cost Center:</strong> {{ doc.cost_center or \"\" }}</p>\n\t\t</div>\n\t\t<div class=\"col-xs-6 text-right\">\n\t\t\t<p><strong>Bill Number:</strong> {{ doc.name }}</p>\n\t\t\t<p><strong>Status:</strong> {{ doc.status }}</p>\n\t\t</div>\n\t</div>\n\t\n\t<div class=\"row\">\n\t\t<div class=\"col-xs-6\">\n\t\t\t<p><strong>Billing Period:</strong></p>\n\t\t\t<p>From: {{ doc.billing_period_from }} To: {{ doc.billing_period_to }}</p>\n\t\t</div>\n\t\t<div class=\"col-xs-6 text-right\">\n\t\t\t<p><strong>Date:</strong> {{ doc.creation }}</p>\n\t\t</div>\n\t</div>\n\t\n\t{% if doc.allocation_method %}\n\t<div class=\"row\">\n\t\t<div class=\"col-xs-12\">\n\t\t\t<p><strong>Allocation Method:</strong> {{ doc.allocation_method }}</p>\n\t\t</div>\n\t</div>\n\t{% endif %}\n\t\n\t<hr>\n\t\n\t<div class=\"row\">\n\t\t<div class=\"col-xs-12\">\n\t\t\t<table class=\"table table-bordered\">\n\t\t\t\t<thead>\n\t\t\t\t\t<tr>\n\t\t\t\t\t\t<th>Account</th>\n\t\t\t\t\t\t<th>Description</th>\n\t\t\t\t\t\t<th>Meter Name</th>\n\t\t\t\t\t\t<th>Previous Reading</th>\n\t\t\t\t\t\t<th>Current Reading</th>\n\t\t\t\t\t\t<th>Consumption</th>\n\t\t\t\t\t\t<th class=\"text-right\">Amount</th>\n\t\t\t\t\t</tr>\n\t\t\t\t</thead>\n\t\t\t\t<tbody>\n\t\t\t\t\t{% for item in doc.utility_items %}\n\t\t\t\t\t<tr>\n\t\t\t\t\t\t<td>{{ item.account }}</td>\n\t\t\t\t\t\t<td>{{ item.description or \"\" }}</td>\n\t\t\t\t\t\t<td>{{ item.meter_name or \"\" }}</td>\n\t\t\t\t\t\t<td>{{ item.previous_reading or 0 }}</td>\n\t\t\t\t\t\t<td>{{ item.current_reading or 0 }}</td>\n\t\t\t\t\t\t<td>{{ item.consumption or 0 }}</td>\n\t\t\t\t\t\t<td class=\"text-right\">{{ \"{0:,.2f}\".format(item.amount or 0) }}</td>\n\t\t\t\t\t</tr>\n\t\t\t\t\t{% endfor %}\n\t\t\t\t</tbody>\n\t\t\t\t<tfoot>\n\t\t\t\t\t<tr>\n\t\t\t\t\t\t<td colspan=\"6\" class=\"text-right\"><strong>Total Amount:</strong></td>\n\t\t\t\t\t\t<td class=\"text-right\"><strong>{{ \"{0:,.2f}\".format(doc.total_amount or 0) }}</strong></td>\n\t\t\t\t\t</tr>\n\t\t\t\t</tfoot>\n\t\t\t</table>\n\t\t</div>\n\t</div>\n\t\n\t{% if doc.transaction_reference %}\n\t<div class=\"row\">\n\t\t<div class=\"col-xs-12\">\n\t\t\t<p><strong>Transaction Reference:</strong> {{ doc.transaction_reference }}</p>\n\t\t</div>\n\t</div>\n\t{% endif %}\n\t\n\t<hr>\n\t\n\t<div class=\"row\">\n\t\t<div class=\"col-xs-12\">\n\t\t\t<p><em>This is a system-generated utility bill based on recorded transactions and meter readings.</em></p>\n\t\t</div>\n\t</div>\n</div>",
+ "margin_bottom": 15.0,
+ "margin_left": 10.0,
+ "margin_right": 10.0,
+ "margin_top": 15.0,
+ "module": "Property Management",
+ "name": "Utility Bill Standard",
+ "page_number": "Bottom Right",
+ "print_format_builder": 0,
+ "print_format_builder_beta": 0,
+ "print_format_for": "DocType",
+ "print_format_type": "Jinja",
+ "raw_printing": 0,
+ "show_section_headings": 0,
+ "standard": "Yes"
+}
+
+
+
+
+
+
+
+
+
+
