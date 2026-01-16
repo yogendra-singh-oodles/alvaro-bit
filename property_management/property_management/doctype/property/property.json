@@ -158,8 +158,9 @@
    "fieldtype": "Link",
    "in_list_view": 1,
    "in_standard_filter": 1,
-   "label": "Owner",
+   "label": "Property Owner",
    "options": "Property Owner",
+   "description": "Auto-set from the Owners table (Primary Owner if selected, otherwise first Owner).",
    "read_only": 1,
    "allow_on_submit": 1
   },

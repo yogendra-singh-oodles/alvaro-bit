@@ -633,9 +633,6 @@ def get_total_rent(property):
 
 def backfill_property_filters():
 	"""Backfill derived filter fields (`location`, `primary_owner`) for existing Properties.
-
-	Run (example):
-	bench --site <site> execute property_management.property_management.doctype.property.property.backfill_property_filters
 	"""
 	names = frappe.get_all("Property", pluck="name") or []
 	for name in names:
@@ -647,3 +644,14 @@ def backfill_property_filters():
 			doc.db_set("location", doc.location, update_modified=False)
 		except Exception:
 			frappe.log_error(frappe.get_traceback(), "Property backfill_property_filters")
+
+
+def debug_property_filter_fields(limit: int = 20):
+	"""Debug helper: return a sample of Property filter fields."""
+	limit = int(limit or 20)
+	return frappe.get_all(
+		"Property",
+		fields=["name", "property_name", "primary_owner", "location", "owner"],
+		limit=limit,
+		order_by="modified desc",
+	)
