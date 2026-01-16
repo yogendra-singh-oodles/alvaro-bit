@@ -51,7 +51,9 @@ app_include_js = "/assets/property_management/js/property_google_places.js"
 # Svg Icons
 # ------------------
 # include app icons in desk
-# app_include_icons = "property_management/public/icons.svg"
+app_include_icons = [
+	"property_management/icons/property_management.svg",
+]
 
 # Home Pages
 # ----------

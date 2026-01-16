@@ -1,13 +1,13 @@
 {
  "charts": [],
- "content": "[{\"id\":\"header1\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Property Management</b></span>\",\"col\":12}},{\"id\":\"spacer1\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"shortcut_header\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Your Shortcuts</b></span>\",\"col\":12}},{\"id\":\"shortcut1\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Property\",\"col\":3}},{\"id\":\"shortcut2\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Rental Contract\",\"col\":3}},{\"id\":\"shortcut3\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Tenant\",\"col\":3}},{\"id\":\"shortcut4\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Property Owner\",\"col\":3}},{\"id\":\"spacer2\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"card_header\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Quick Links</b></span>\",\"col\":12}},{\"id\":\"card1\",\"type\":\"card\",\"data\":{\"card_name\":\"Properties\",\"col\":4}},{\"id\":\"card2\",\"type\":\"card\",\"data\":{\"card_name\":\"Contracts & Tenants\",\"col\":4}},{\"id\":\"card3\",\"type\":\"card\",\"data\":{\"card_name\":\"Utilities & Settings\",\"col\":4}}]",
+ "content": "[{\"id\":\"header1\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Property Management</b></span>\",\"col\":12}},{\"id\":\"spacer1\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"shortcut_header\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Your Shortcuts</b></span>\",\"col\":12}},{\"id\":\"shortcut1\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Property\",\"col\":3}},{\"id\":\"shortcut2\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Rental Contract\",\"col\":3}},{\"id\":\"shortcut3\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Utility Bill\",\"col\":3}},{\"id\":\"shortcut4\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Property Accounting Settings\",\"col\":3}},{\"id\":\"spacer2\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"card_header\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Quick Links</b></span>\",\"col\":12}},{\"id\":\"card1\",\"type\":\"card\",\"data\":{\"card_name\":\"Properties\",\"col\":4}},{\"id\":\"card2\",\"type\":\"card\",\"data\":{\"card_name\":\"Contracts & Tenants\",\"col\":4}},{\"id\":\"card3\",\"type\":\"card\",\"data\":{\"card_name\":\"Utilities & Settings\",\"col\":4}}]",
  "creation": "2024-01-01 00:00:00.000000",
  "custom_blocks": [],
  "docstatus": 0,
  "doctype": "Workspace",
  "for_user": "",
  "hide_custom": 0,
- "icon": "real-estate",
+ "icon": "building",
  "idx": 0,
  "is_hidden": 0,
  "label": "Property Management",
@@ -31,6 +31,7 @@
    "onboard": 1,
    "type": "Link"
   },
+
   {
    "hidden": 0,
    "is_query_report": 0,
@@ -50,6 +51,7 @@
    "onboard": 1,
    "type": "Link"
   },
+
   {
    "dependencies": "",
    "hidden": 0,
@@ -72,6 +74,7 @@
    "onboard": 1,
    "type": "Link"
   },
+
   {
    "hidden": 0,
    "is_query_report": 0,
@@ -91,6 +94,7 @@
    "onboard": 0,
    "type": "Link"
   },
+
   {
    "dependencies": "",
    "hidden": 0,
@@ -103,7 +107,7 @@
    "type": "Link"
   }
  ],
- "modified": "2024-01-01 00:00:00.000000",
+ "modified": "2026-01-16 00:00:00.000000",
  "modified_by": "Administrator",
  "module": "Property Management",
  "name": "Property Management",
@@ -127,16 +131,15 @@
    "type": "DocType"
   },
   {
-   "label": "Tenant",
-   "link_to": "Tenant",
+   "label": "Utility Bill",
+   "link_to": "Utility Bill",
    "type": "DocType"
   },
   {
-   "label": "Property Owner",
-   "link_to": "Property Owner",
+   "label": "Property Accounting Settings",
+   "link_to": "Property Accounting Settings",
    "type": "DocType"
   }
  ],
  "title": "Property Management"
 }
-

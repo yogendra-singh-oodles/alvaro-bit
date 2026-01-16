@@ -251,7 +251,10 @@ class Property(Document):
 
 		# Generate cost center ID
 		cost_center_id = self.generate_id(type_prefix, "CC")
-		cost_center_name = f"{cost_center_id} - {self.property_name or 'Property'}"
+		# NOTE: ERPNext Cost Center autoname already prefixes cost_center_number.
+		# If we include cost_center_id in cost_center_name, it becomes duplicated like:
+		# "CC-XXX - CC-XXX - <Property> - <Company Abbr>"
+		cost_center_name = (self.property_name or "Property").strip()
 
 		# Get parent cost center (company root)
 		company_abbr = frappe.db.get_value("Company", self.company, "abbr")

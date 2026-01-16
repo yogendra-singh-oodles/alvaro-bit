@@ -1,0 +1,11 @@
+<svg id="property-management-symbols" aria-hidden="true" style="position: absolute; width: 0; height: 0; overflow: hidden;" class="d-block" xmlns="http://www.w3.org/2000/svg">
+	<symbol viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg" id="icon-building">
+		<path d="M4 17V5.25C4 4.00736 5.00736 3 6.25 3H13.75C14.9926 3 16 4.00736 16 5.25V17" stroke="var(--icon-stroke)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+		<path d="M3 17H17" stroke="var(--icon-stroke)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+		<rect x="6.25" y="6.1" width="2.1" height="2.1" rx="0.3" stroke="var(--icon-stroke)" stroke-width="1.2" fill="none"/>
+		<rect x="11.65" y="6.1" width="2.1" height="2.1" rx="0.3" stroke="var(--icon-stroke)" stroke-width="1.2" fill="none"/>
+		<rect x="6.25" y="10.2" width="2.1" height="2.1" rx="0.3" stroke="var(--icon-stroke)" stroke-width="1.2" fill="none"/>
+		<rect x="11.65" y="10.2" width="2.1" height="2.1" rx="0.3" stroke="var(--icon-stroke)" stroke-width="1.2" fill="none"/>
+		<path d="M9 17V14.2C9 13.5373 9.5373 13 10.2 13C10.8627 13 11.4 13.5373 11.4 14.2V17" stroke="var(--icon-stroke)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+	</symbol>
+</svg>
