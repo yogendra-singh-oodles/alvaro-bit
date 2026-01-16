@@ -8,12 +8,22 @@ from frappe.utils import flt, getdate
 
 class PropertyMeter(Document):
 	def validate(self):
-		"""Calculate consumption from previous reading"""
+		"""
+		Calculate consumption for meter readings.
+
+		Note: When this doctype is used as a child table inside `Property.meters_table`,
+		the parent `Property.validate()` computes `previous_reading` and `consumption`
+		(using all rows + DB history). In that case we must NOT overwrite those values
+		here, otherwise consumption will always reset to 0.
+		"""
+		if getattr(self, "parenttype", None) == "Property" and getattr(self, "parentfield", None) == "meters_table":
+			return
+
 		self.calculate_consumption()
 	
 	def calculate_consumption(self):
 		"""Calculate consumption = current reading - previous reading"""
-		if not self.meter_value:
+		if self.meter_value is None:
 			self.consumption = 0
 			self.previous_reading = None
 			return

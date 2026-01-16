@@ -485,7 +485,8 @@ class Property(Document):
 
 		# Process each meter in the current document
 		for meter in self.meters_table:
-			if not meter.meter_name or not meter.meter_type or not meter.meter_date or not meter.meter_value:
+			# Important: meter_value is a Float; treat 0 as a valid value (use None-check)
+			if (not meter.meter_name) or (not meter.meter_type) or (not meter.meter_date) or (meter.meter_value is None):
 				meter.consumption = 0
 				meter.previous_reading = None
 				continue
@@ -499,7 +500,10 @@ class Property(Document):
 
 			# Check in current document's meters_table first (for new/unsaved meters)
 			for other_meter in self.meters_table:
-				if other_meter == meter:
+				# IMPORTANT: use identity check, not equality.
+				# Frappe child rows can compare equal (e.g. same doctype/name state),
+				# which would incorrectly skip all rows and keep consumption at 0.
+				if other_meter is meter:
 					continue
 
 				if (other_meter.meter_name == meter.meter_name and
