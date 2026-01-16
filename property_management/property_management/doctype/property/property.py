@@ -78,6 +78,46 @@ class Property(Document):
 				if self.management_fee_percentage > 100:
 					frappe.throw(_("Management Fee Percentage cannot exceed 100%"))
 
+		# Derived fields used for list filters / reporting
+		self.set_primary_owner()
+		self.set_location()
+
+	def set_primary_owner(self):
+		"""Set a single owner value on the Property for filtering/searching.
+
+		Note: Owners are stored in a child table (`owners`). Frappe list filters cannot
+		filter on child table fields directly, so we denormalize the selected Primary Owner
+		(or fallback to the first owner).
+		"""
+		if self.owned_by_company:
+			self.primary_owner = None
+			return
+
+		if not self.owners:
+			self.primary_owner = None
+			return
+
+		primary = None
+		for row in self.owners:
+			if getattr(row, "is_primary_owner", 0) and getattr(row, "owner", None):
+				primary = row.owner
+				break
+
+		if not primary:
+			first = self.owners[0]
+			primary = getattr(first, "owner", None)
+
+		self.primary_owner = primary
+
+	def set_location(self):
+		"""Set a human-readable Location string based on address components."""
+		parts = []
+		for p in (getattr(self, "city", None), getattr(self, "state", None), getattr(self, "country", None)):
+			if p and str(p).strip():
+				parts.append(str(p).strip())
+
+		self.location = ", ".join(parts) if parts else None
+
 	def before_save(self):
 		"""Auto-calculate management fee if enabled - only for managed properties"""
 		if not self.owned_by_company and self.auto_calculate_fee:
@@ -589,3 +629,21 @@ def get_total_rent(property):
 		frappe.log_error(f"Error in get_total_rent: {str(e)}", "Property get_total_rent")
 		# Return 0 on error to prevent breaking the form
 		return 0
+
+
+def backfill_property_filters():
+	"""Backfill derived filter fields (`location`, `primary_owner`) for existing Properties.
+
+	Run (example):
+	bench --site <site> execute property_management.property_management.doctype.property.property.backfill_property_filters
+	"""
+	names = frappe.get_all("Property", pluck="name") or []
+	for name in names:
+		try:
+			doc = frappe.get_doc("Property", name)
+			doc.set_primary_owner()
+			doc.set_location()
+			doc.db_set("primary_owner", doc.primary_owner, update_modified=False)
+			doc.db_set("location", doc.location, update_modified=False)
+		except Exception:
+			frappe.log_error(frappe.get_traceback(), "Property backfill_property_filters")
