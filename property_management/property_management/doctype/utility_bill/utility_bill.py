@@ -11,6 +11,15 @@ from frappe.query_builder import functions as fn
 class UtilityBill(Document):
 	def validate(self):
 		"""Validate and calculate totals"""
+		# Remove completely empty rows (common when user adds a row accidentally).
+		# These blank rows block save on the client (mandatory fields), and also prevent
+		# auto-generation (from transactions) because `utility_items` is then non-empty.
+		try:
+			self._remove_empty_utility_items()
+		except Exception:
+			# Never block save due to cleanup
+			pass
+
 		# Auto-generate utility bill from transactions if enabled and no items exist
 		if self.property and self.cost_center and self.billing_period_from and self.billing_period_to:
 			if not self.utility_items or len(self.utility_items) == 0:
@@ -71,6 +80,38 @@ class UtilityBill(Document):
 			self.calculate_total()
 		except Exception as calc_error:
 			frappe.log_error(f"Error recalculating total after allocation: {str(calc_error)}", "Utility Bill Calculate Total Error")
+
+	def _remove_empty_utility_items(self):
+		"""Remove rows that have no meaningful data (fully empty)."""
+		if not hasattr(self, "utility_items") or not self.utility_items:
+			return
+
+		def has_value(v):
+			return v is not None and v != ""
+
+		kept = []
+		for row in list(self.utility_items):
+			try:
+				account = getattr(row, "account", None)
+				amount = getattr(row, "amount", None)
+				meter_name = getattr(row, "meter_name", None)
+				prev = getattr(row, "previous_reading", None)
+				curr = getattr(row, "current_reading", None)
+				cons = getattr(row, "consumption", None)
+				txn = getattr(row, "transaction_reference", None)
+				desc = getattr(row, "description", None)
+
+				has_amount = has_value(amount)
+				has_meter = has_value(meter_name) or has_value(prev) or has_value(curr) or has_value(cons)
+				has_any = has_value(account) or has_amount or has_meter or has_value(txn) or has_value(desc)
+
+				if has_any:
+					kept.append(row)
+			except Exception:
+				# Keep row if we can't safely evaluate it
+				kept.append(row)
+
+		self.utility_items = kept
 	
 	def on_update(self):
 		"""Update cost center from property"""
@@ -726,6 +767,8 @@ class UtilityBill(Document):
 				GLEntry.account,
 				GLEntry.debit,
 				GLEntry.credit,
+				GLEntry.debit_in_account_currency,
+				GLEntry.credit_in_account_currency,
 				GLEntry.voucher_type,
 				GLEntry.voucher_no,
 				GLEntry.remarks
@@ -735,7 +778,7 @@ class UtilityBill(Document):
 				(GLEntry.posting_date >= self.billing_period_from) &
 				(GLEntry.posting_date <= self.billing_period_to) &
 				(GLEntry.is_cancelled == 0) &
-				(GLEntry.debit > 0)
+				((GLEntry.debit > 0) | (GLEntry.debit_in_account_currency > 0))
 			)
 			.orderby(GLEntry.posting_date)
 		)
@@ -750,7 +793,14 @@ class UtilityBill(Document):
 		account_totals = {}
 		for expense in expenses:
 			account = expense.account
-			amount = flt(expense.debit) - flt(expense.credit)
+			# Some setups keep amounts primarily in *_in_account_currency.
+			# Prefer company-currency fields, but fall back when they are zero/empty.
+			debit = flt(expense.debit) if expense.debit else 0
+			credit = flt(expense.credit) if expense.credit else 0
+			if debit == 0 and credit == 0:
+				debit = flt(expense.debit_in_account_currency) if expense.debit_in_account_currency else 0
+				credit = flt(expense.credit_in_account_currency) if expense.credit_in_account_currency else 0
+			amount = debit - credit
 			
 			if account not in account_totals:
 				account_totals[account] = {
@@ -806,6 +856,8 @@ class UtilityBill(Document):
 					GLEntry.account,
 					GLEntry.debit,
 					GLEntry.credit,
+					GLEntry.debit_in_account_currency,
+					GLEntry.credit_in_account_currency,
 					GLEntry.voucher_type,
 					GLEntry.voucher_no,
 					GLEntry.remarks
@@ -815,7 +867,7 @@ class UtilityBill(Document):
 					(GLEntry.posting_date >= self.billing_period_from) &
 					(GLEntry.posting_date <= self.billing_period_to) &
 					(GLEntry.is_cancelled == 0) &
-					(GLEntry.debit > 0)
+					((GLEntry.debit > 0) | (GLEntry.debit_in_account_currency > 0))
 				)
 				.orderby(GLEntry.posting_date)
 			)
@@ -829,7 +881,12 @@ class UtilityBill(Document):
 			account_totals = {}
 			for expense in expenses:
 				account = expense.account
-				amount = flt(expense.debit) - flt(expense.credit)
+				debit = flt(expense.debit) if expense.debit else 0
+				credit = flt(expense.credit) if expense.credit else 0
+				if debit == 0 and credit == 0:
+					debit = flt(expense.debit_in_account_currency) if expense.debit_in_account_currency else 0
+					credit = flt(expense.credit_in_account_currency) if expense.credit_in_account_currency else 0
+				amount = debit - credit
 				
 				if account not in account_totals:
 					account_totals[account] = {

@@ -16,6 +16,9 @@ class Property(Document):
 			# Preserve notes value - don't clear it even if it's just whitespace
 			# User may have intentionally entered whitespace
 			pass
+
+		# If this is a child property (or parent changed), mirror address + owners from parent
+		self.sync_from_parent_property()
 		
 		# Calculate consumption for all meters
 		self.calculate_meter_consumption()
@@ -81,6 +84,73 @@ class Property(Document):
 		# Derived fields used for list filters / reporting
 		self.set_primary_owner()
 		self.set_location()
+
+	def sync_from_parent_property(self):
+		"""When creating a child Property, auto-copy address + owners from parent.
+
+		This is intentionally limited to:
+		- new documents, or
+		- existing documents where `parent_property` has changed
+		so user edits on the child are not continuously overwritten.
+		"""
+		if not getattr(self, "parent_property", None):
+			return
+
+		# Prevent invalid/self references
+		if getattr(self, "name", None) and self.parent_property == self.name:
+			return
+
+		should_sync = False
+
+		# New doc: always sync when parent_property is provided
+		try:
+			if self.is_new():
+				should_sync = True
+		except Exception:
+			# Fallback: treat unsaved docs as new
+			if getattr(self, "__islocal", None):
+				should_sync = True
+
+		# Existing doc: only sync if parent_property changed
+		if not should_sync and getattr(self, "name", None) and frappe.db.exists("Property", self.name):
+			old_parent = frappe.db.get_value("Property", self.name, "parent_property")
+			if old_parent != self.parent_property:
+				should_sync = True
+
+		if not should_sync:
+			return
+
+		parent = frappe.get_doc("Property", self.parent_property)
+
+		# Address fields to mirror from parent
+		for f in (
+			"address",
+			"address_line_1",
+			"address_line_2",
+			"city",
+			"state",
+			"country",
+			"pincode",
+			"google_places_id",
+		):
+			self.set(f, getattr(parent, f, None))
+
+		# Owner mode and owners child table
+		self.owned_by_company = 1 if getattr(parent, "owned_by_company", 0) else 0
+		self.set("owners", [])
+
+		if self.owned_by_company:
+			return
+
+		for row in (parent.get("owners") or []):
+			self.append(
+				"owners",
+				{
+					"owner": getattr(row, "owner", None),
+					"ownership_percentage": getattr(row, "ownership_percentage", None),
+					"is_primary_owner": getattr(row, "is_primary_owner", 0),
+				},
+			)
 
 	def set_primary_owner(self):
 		"""Set a single owner value on the Property for filtering/searching.

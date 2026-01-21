@@ -111,6 +111,12 @@ frappe.ui.form.on('Property', {
 
 		// Render child properties list inside parent property (requirement: see children within parent)
 		render_child_properties_section(frm);
+
+		// If this is a new child property created from a parent, auto-sync address + owners once
+		if (frm.is_new() && frm.doc.parent_property && !frm.__synced_from_parent_property) {
+			frm.__synced_from_parent_property = true;
+			frm.trigger('sync_from_parent_property');
+		}
 		
 		// Preserve optional field values on refresh
 		// Ensure fields like notes, description, etc. don't get cleared
@@ -432,6 +438,61 @@ frappe.ui.form.on('Property', {
 			setTimeout(function() {
 				property_management.init_google_places(frm);
 			}, 500);
+		}
+	},
+
+	parent_property: function(frm) {
+		// Whenever parent is selected (or changed), sync child fields from parent
+		frm.trigger('sync_from_parent_property');
+	},
+
+	sync_from_parent_property: async function(frm) {
+		if (!frm.doc.parent_property) return;
+
+		// Prevent accidental self-references
+		if (frm.doc.name && frm.doc.parent_property === frm.doc.name) return;
+
+		try {
+			const parent = await frappe.db.get_doc('Property', frm.doc.parent_property);
+			if (!parent) return;
+
+			// Address fields to mirror from parent
+			const address_fields = [
+				'address',
+				'address_line_1',
+				'address_line_2',
+				'city',
+				'state',
+				'country',
+				'pincode',
+				'google_places_id'
+			];
+
+			for (const f of address_fields) {
+				await frm.set_value(f, parent[f] || null);
+			}
+
+			// Owner mode and owners table
+			await frm.set_value('owned_by_company', parent.owned_by_company ? 1 : 0);
+
+			if (parent.owned_by_company) {
+				frm.clear_table('owners');
+				frm.refresh_field('owners');
+				return;
+			}
+
+			// Copy owners child table rows
+			frm.clear_table('owners');
+			(parent.owners || []).forEach((row) => {
+				const child = frm.add_child('owners');
+				child.owner = row.owner;
+				child.ownership_percentage = row.ownership_percentage;
+				child.is_primary_owner = row.is_primary_owner;
+			});
+			frm.refresh_field('owners');
+		} catch (e) {
+			// Non-blocking: user can still fill manually
+			console.warn('Failed to sync from parent property:', e);
 		}
 	}
 });

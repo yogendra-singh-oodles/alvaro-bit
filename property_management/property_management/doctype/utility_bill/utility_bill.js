@@ -76,6 +76,50 @@ function fetchMeterReadings(frm) {
 	});
 }
 
+function _hasValue(v) {
+	return v !== undefined && v !== null && v !== '';
+}
+
+function removeEmptyUtilityItemRows(frm) {
+	// If user accidentally has an empty row in the child table,
+	// client-side mandatory validation blocks the first save, which prevents
+	// server-side auto-generation (from transactions) from running.
+	// We only remove rows that are completely empty (no account, no amount, no meter data).
+	const rows = Array.isArray(frm.doc.utility_items) ? frm.doc.utility_items : [];
+	if (!rows.length) return;
+
+	const keep = rows.filter((row) => {
+		const has_amount = _hasValue(row.amount);
+		const has_prev = _hasValue(row.previous_reading);
+		const has_curr = _hasValue(row.current_reading);
+		const has_cons = _hasValue(row.consumption);
+		const has_meter = _hasValue(row.meter_name) || has_prev || has_curr || has_cons;
+		const has_txn = _hasValue(row.transaction_reference);
+		const has_desc = _hasValue(row.description);
+		const has_account = _hasValue(row.account);
+
+		// Keep if any meaningful data exists
+		return has_account || has_amount || has_meter || has_txn || has_desc;
+	});
+
+	if (keep.length === rows.length) return;
+
+	frm.clear_table('utility_items');
+	keep.forEach((row) => {
+		const child = frm.add_child('utility_items');
+		child.account = row.account;
+		child.description = row.description;
+		child.amount = row.amount;
+		child.meter_name = row.meter_name;
+		child.previous_reading = row.previous_reading;
+		child.current_reading = row.current_reading;
+		child.consumption = row.consumption;
+		child.meter_reading = row.meter_reading;
+		child.transaction_reference = row.transaction_reference;
+	});
+	frm.refresh_field('utility_items');
+}
+
 frappe.ui.form.on('Utility Bill', {
 	refresh: function(frm) {
 		// Add button to fetch expenses from transactions (only for saved documents)
@@ -164,6 +208,11 @@ frappe.ui.form.on('Utility Bill', {
 				});
 			}, __('Actions'));
 		}
+	},
+	
+	before_save: function(frm) {
+		// Ensure blank rows don't block initial save (required for fetch/auto-generate).
+		removeEmptyUtilityItemRows(frm);
 	},
 	
 	property: function(frm) {
