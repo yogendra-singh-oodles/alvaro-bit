@@ -1,0 +1,145 @@
+{
+ "actions": [],
+ "allow_import": 1,
+ "allow_rename": 1,
+ "autoname": "naming_series:",
+ "creation": "2026-01-17 00:00:00.000000",
+ "doctype": "DocType",
+ "document_type": "Document",
+ "engine": "InnoDB",
+ "field_order": [
+  "contract_details_section",
+  "naming_series",
+  "company",
+  "property",
+  "column_break_1",
+  "status",
+  "start_date",
+  "end_date",
+  "defaults_section",
+  "default_invoiced_to",
+  "default_posting_method",
+  "fee_rules_section",
+  "fee_rules"
+ ],
+ "fields": [
+  {
+   "fieldname": "contract_details_section",
+   "fieldtype": "Section Break",
+   "label": "Contract Details"
+  },
+  {
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "label": "Series",
+   "options": "MGT-CONT-",
+   "reqd": 1,
+   "set_only_once": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Company",
+   "options": "Company",
+   "reqd": 1
+  },
+  {
+   "fieldname": "property",
+   "fieldtype": "Link",
+   "label": "Property",
+   "options": "Property",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "Draft",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Draft\nActive\nExpired\nCancelled",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "start_date",
+   "fieldtype": "Date",
+   "label": "Start Date",
+   "reqd": 1
+  },
+  {
+   "fieldname": "end_date",
+   "fieldtype": "Date",
+   "label": "End Date"
+  },
+  {
+   "fieldname": "defaults_section",
+   "fieldtype": "Section Break",
+   "label": "Defaults"
+  },
+  {
+   "default": "Landlord",
+   "fieldname": "default_invoiced_to",
+   "fieldtype": "Select",
+   "label": "Default Invoiced To",
+   "options": "Landlord\nTenant",
+   "reqd": 1
+  },
+  {
+   "default": "Journal Entry",
+   "fieldname": "default_posting_method",
+   "fieldtype": "Select",
+   "label": "Default Posting Method",
+   "options": "Journal Entry\nSales Invoice",
+   "reqd": 1,
+   "description": "Journal Entry is mainly used for \"deduct from Client Funds Payable\" flows. Sales Invoice creates an invoice to Landlord/Tenant."
+  },
+  {
+   "fieldname": "fee_rules_section",
+   "fieldtype": "Section Break",
+   "label": "Fee Rules"
+  },
+  {
+   "fieldname": "fee_rules",
+   "fieldtype": "Table",
+   "label": "Fee Rules",
+   "options": "Management Fee Rule"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "is_submittable": 1,
+ "links": [],
+ "modified": "2026-01-17 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Property Management",
+ "name": "Management Contract",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "cancel": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Property Manager",
+   "share": 1,
+   "submit": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}
+

@@ -55,6 +55,13 @@ frappe.ui.form.on('Property', {
 			frm.add_custom_button(__('Pay Owner'), function() {
 				show_owner_payment_dialog(frm);
 			}, __('Actions'));
+
+			// Multi-owner: add split payment helper
+			if (frm.doc.owners && frm.doc.owners.length > 1) {
+				frm.add_custom_button(__('Pay Owners (Split)'), function() {
+					show_owner_split_payment_dialog(frm);
+				}, __('Actions'));
+			}
 		}
 
 		// Initialize Google Places autocomplete
@@ -630,6 +637,84 @@ function show_owner_payment_dialog(frm) {
 				error: function(r) {
 					frappe.msgprint({
 						message: __('Error creating payment. Check Error Log for details.'),
+						indicator: 'red',
+						title: __('Error')
+					});
+				}
+			});
+		}
+	});
+
+	dialog.show();
+}
+
+function show_owner_split_payment_dialog(frm) {
+	if (!frm.doc.owners || frm.doc.owners.length === 0) {
+		frappe.msgprint({
+			message: __('Please add at least one owner to the property first.'),
+			indicator: 'orange',
+			title: __('No Owners Found')
+		});
+		return;
+	}
+
+	const dialog = new frappe.ui.Dialog({
+		title: __('Pay Owners (Split)'),
+		fields: [
+			{
+				fieldtype: 'HTML',
+				fieldname: 'info_html',
+				options: `<div class="text-muted">
+					${__('This will create one Journal Entry per owner, split by Ownership Percentage (or equally if not set).')}
+				</div>`
+			},
+			{
+				label: __('Total Amount'),
+				fieldname: 'amount',
+				fieldtype: 'Currency',
+				reqd: 1,
+				default: 0
+			},
+			{
+				label: __('Payment Date'),
+				fieldname: 'payment_date',
+				fieldtype: 'Date',
+				reqd: 1,
+				default: frappe.datetime.get_today()
+			},
+			{
+				label: __('Bank Account'),
+				fieldname: 'bank_account',
+				fieldtype: 'Link',
+				options: 'Account',
+				reqd: 1
+			}
+		],
+		primary_action_label: __('Create Payments'),
+		primary_action: function(values) {
+			frappe.call({
+				method: 'property_management.property_management.accounting.rent_collection.create_owner_payments_split',
+				args: {
+					property: frm.doc.name,
+					amount: values.amount,
+					payment_date: values.payment_date,
+					bank_account: values.bank_account
+				},
+				callback: function(r) {
+					if (r.message) {
+						const list = Array.isArray(r.message) ? r.message : [];
+						frappe.msgprint({
+							message: __('Created Journal Entries: {0}').format(list.join(', ')),
+							indicator: 'green',
+							title: __('Success')
+						});
+						dialog.hide();
+						frm.reload_doc();
+					}
+				},
+				error: function() {
+					frappe.msgprint({
+						message: __('Error creating payments. Check Error Log for details.'),
 						indicator: 'red',
 						title: __('Error')
 					});

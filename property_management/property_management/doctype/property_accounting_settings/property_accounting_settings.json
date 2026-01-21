@@ -12,7 +12,10 @@
   "client_funds_payable_account",
   "column_break_1",
   "property_management_fees_account",
-  "default_bank_account"
+  "default_bank_account",
+  "management_fee_setup_section",
+  "management_fee_item",
+  "management_fee_vat_account"
  ],
  "fields": [
   {
@@ -50,6 +53,25 @@
    "fieldtype": "Link",
    "label": "Default Bank Account",
    "options": "Account"
+  },
+  {
+   "fieldname": "management_fee_setup_section",
+   "fieldtype": "Section Break",
+   "label": "Management Fee Setup"
+  },
+  {
+   "fieldname": "management_fee_item",
+   "fieldtype": "Link",
+   "label": "Management Fee Item",
+   "options": "Item",
+   "description": "Service Item used when generating Management Fee Sales Invoices."
+  },
+  {
+   "fieldname": "management_fee_vat_account",
+   "fieldtype": "Link",
+   "label": "Management Fee VAT Account",
+   "options": "Account",
+   "description": "Used as default VAT account when generating VAT for Management Fee (Journal Entry or Sales Invoice Taxes)."
   }
  ],
  "index_web_pages_for_search": 1,

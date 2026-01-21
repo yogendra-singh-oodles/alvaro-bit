@@ -10,6 +10,7 @@
  "field_order": [
   "owner_details_section",
   "owner_name",
+  "customer",
   "column_break_1",
   "is_company",
   "status",
@@ -38,6 +39,13 @@
    "label": "Owner Name",
    "reqd": 1,
    "search_index": 1
+  },
+  {
+   "fieldname": "customer",
+   "fieldtype": "Link",
+   "label": "Customer",
+   "options": "Customer",
+   "description": "Customer for owner-paid management fee invoices. Will be auto-created from Owner Name if left empty."
   },
   {
    "fieldname": "column_break_1",

@@ -146,12 +146,18 @@ doc_events = {
 	"Payment Entry": {
 		"on_submit": "property_management.property_management.accounting.rent_collection.handle_rent_collection_from_payment_entry",
 	},
+	"Rental Contract": {
+		"on_submit": "property_management.property_management.management_fee.hooks.on_rental_contract_submit",
+	},
+	"Purchase Invoice": {
+		"on_submit": "property_management.property_management.management_fee.hooks.on_purchase_invoice_submit",
+	},
 }
 
 # Scheduled Tasks
 # ---------------
 
-# scheduler_events = {
+scheduler_events = {
 # 	"all": [
 # 		"property_management.tasks.all"
 # 	],
@@ -164,10 +170,10 @@ doc_events = {
 # 	"weekly": [
 # 		"property_management.tasks.weekly"
 # 	],
-# 	"monthly": [
-# 		"property_management.tasks.monthly"
-# 	],
-# }
+	"monthly": [
+		"property_management.property_management.management_fee.hooks.on_monthly_scheduler"
+	],
+}
 
 # Testing
 # -------

@@ -1,0 +1,155 @@
+{
+ "actions": [],
+ "allow_import": 1,
+ "allow_rename": 1,
+ "autoname": "hash",
+ "creation": "2026-01-17 00:00:00.000000",
+ "doctype": "DocType",
+ "document_type": "Document",
+ "engine": "InnoDB",
+ "field_order": [
+  "enabled",
+  "fee_type",
+  "trigger_event",
+  "column_break_1",
+  "invoiced_to",
+  "posting_method",
+  "amounts_section",
+  "rate_percent",
+  "fixed_amount",
+  "minimum_fee",
+  "column_break_2",
+  "item",
+  "vat_rate",
+  "vat_account",
+  "period_section",
+  "valid_from",
+  "valid_to",
+  "notes"
+ ],
+ "fields": [
+  {
+   "default": 1,
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Enabled"
+  },
+  {
+   "fieldname": "fee_type",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Fee Type",
+   "options": "Fixed Monthly Fee\nPercentage of Collected Rent\nHybrid (Fixed + %)\nLetting / Onboarding Fee (One-off)\nMaintenance Management Fee\nPerformance-based Fee",
+   "reqd": 1
+  },
+  {
+   "default": "On Rent Collected",
+   "fieldname": "trigger_event",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Trigger Event",
+   "options": "On Rent Collected\nMonthly Scheduled\nOn Contract Start\nOn Maintenance Vendor Bill\nManual",
+   "reqd": 1
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "invoiced_to",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Invoiced To",
+   "options": "\nLandlord\nTenant",
+   "description": "If empty, Management Contract's default is used."
+  },
+  {
+   "fieldname": "posting_method",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Posting Method",
+   "options": "\nJournal Entry\nSales Invoice",
+   "description": "If empty, Management Contract's default is used."
+  },
+  {
+   "fieldname": "amounts_section",
+   "fieldtype": "Section Break",
+   "label": "Amounts"
+  },
+  {
+   "fieldname": "rate_percent",
+   "fieldtype": "Percent",
+   "label": "Rate (%)",
+   "description": "Used for Percentage/Hybrid/Maintenance rules."
+  },
+  {
+   "fieldname": "fixed_amount",
+   "fieldtype": "Currency",
+   "label": "Fixed Amount",
+   "description": "Used for Fixed Monthly / Hybrid / One-off rules."
+  },
+  {
+   "fieldname": "minimum_fee",
+   "fieldtype": "Currency",
+   "label": "Minimum Fee"
+  },
+  {
+   "fieldname": "column_break_2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "item",
+   "fieldtype": "Link",
+   "label": "Item",
+   "options": "Item",
+   "description": "Used when Posting Method is Sales Invoice. If empty, defaults from settings are used."
+  },
+  {
+   "fieldname": "vat_rate",
+   "fieldtype": "Percent",
+   "label": "VAT Rate (%)"
+  },
+  {
+   "fieldname": "vat_account",
+   "fieldtype": "Link",
+   "label": "VAT Account",
+   "options": "Account"
+  },
+  {
+   "fieldname": "period_section",
+   "fieldtype": "Section Break",
+   "label": "Validity Period"
+  },
+  {
+   "fieldname": "valid_from",
+   "fieldtype": "Date",
+   "label": "Valid From"
+  },
+  {
+   "fieldname": "valid_to",
+   "fieldtype": "Date",
+   "label": "Valid To"
+  },
+  {
+   "fieldname": "notes",
+   "fieldtype": "Small Text",
+   "label": "Notes"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "istable": 1,
+ "links": [],
+ "modified": "2026-01-17 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Property Management",
+ "name": "Management Fee Rule",
+ "naming_rule": "Random",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}
+

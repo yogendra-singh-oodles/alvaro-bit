@@ -17,6 +17,8 @@ from frappe import _
 from frappe.utils import flt, getdate, nowdate
 from frappe.model.document import Document
 
+from property_management.property_management.management_fee.engine import apply_fees_on_rent_collected
+
 
 def _doctype_has_field(doctype: str, fieldname: str) -> bool:
 	"""Safe meta check (works even if doctype/field differs across ERPNext versions)."""
@@ -114,6 +116,11 @@ def handle_rent_collection_from_sales_invoice(doc, method):
 	This creates Journal Entry for Step A: Rent Collection
 	"""
 	if doc.is_return or doc.docstatus != 1:
+		return
+
+	# Only treat Sales Invoice submit as "collected" if it is POS / paid on submit.
+	# For normal invoices, rent is collected on Payment Entry submit.
+	if not getattr(doc, "is_pos", 0) and flt(getattr(doc, "paid_amount", 0)) <= 0:
 		return
 	
 	# Check if this invoice contains property rental items
@@ -342,12 +349,12 @@ def create_rent_collection_journal_entry(doc, property_doc, accounting_settings,
 			indicator="green"
 		)
 		
-		# Step B: Create management fee Journal Entry
-		create_management_fee_journal_entry(
+		# Step B: Apply management fee rules (JE or Sales Invoice, VAT-aware) based on collected rent
+		apply_fees_on_rent_collected(
 			property_doc=property_doc,
-			accounting_settings=accounting_settings,
+			company=doc.company,
 			rent_amount=rent_amount,
-			original_doc=doc
+			source_doc=doc if not payment_entry else payment_entry
 		)
 		
 	except Exception as e:
@@ -502,6 +509,66 @@ def create_owner_payment_journal_entry(property, owner, amount, payment_date=Non
 			"Owner Payment Accounting Error"
 		)
 		frappe.throw(_("Error creating owner payment Journal Entry: {0}").format(str(e)))
+
+
+@frappe.whitelist()
+def create_owner_payments_split(property, amount, payment_date=None, bank_account=None):
+	"""
+	Create owner payments split across all owners based on ownership_percentage.
+
+	- If percentages are missing/zero, splits equally.
+	- Returns list of created Journal Entry names.
+	"""
+	property_doc = frappe.get_doc("Property", property)
+	if property_doc.owned_by_company:
+		frappe.throw(_("Cannot create owner payments for company-owned properties"))
+
+	if not property_doc.owners:
+		frappe.throw(_("No owners found on Property {0}").format(property))
+
+	# Build allocations
+	allocs = []
+	total_pct = 0
+	for row in (property_doc.owners or []):
+		if not row.owner:
+			continue
+		pct = flt(getattr(row, "ownership_percentage", 0)) or 0
+		if pct > 0:
+			total_pct += pct
+		allocs.append({"owner": row.owner, "pct": pct})
+
+	if not allocs:
+		frappe.throw(_("No valid owners found on Property {0}").format(property))
+
+	if total_pct <= 0:
+		# equal split
+		each = flt(100.0 / len(allocs))
+		for a in allocs:
+			a["pct"] = each
+	else:
+		# normalize to 100
+		for a in allocs:
+			a["pct"] = (flt(a["pct"]) / total_pct) * 100.0 if flt(a["pct"]) > 0 else 0
+
+	created = []
+	for a in allocs:
+		pct = flt(a["pct"])
+		if pct <= 0:
+			continue
+		owner_amount = flt(amount) * pct / 100.0
+		if owner_amount <= 0:
+			continue
+		je_name = create_owner_payment_journal_entry(
+			property=property,
+			owner=a["owner"],
+			amount=owner_amount,
+			payment_date=payment_date,
+			bank_account=bank_account
+		)
+		if je_name:
+			created.append(je_name)
+
+	return created
 
 
 def get_property_rental_items(doc):
