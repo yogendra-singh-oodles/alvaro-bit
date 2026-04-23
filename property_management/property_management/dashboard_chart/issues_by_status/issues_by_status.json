@@ -1,0 +1,27 @@
+{
+ "chart_name": "Issues by Status",
+ "chart_type": "Group By",
+ "creation": "2026-01-21 00:00:00.000000",
+ "custom_options": "{\"truncateLegends\": 1, \"maxSlices\": 8}",
+ "docstatus": 0,
+ "doctype": "Dashboard Chart",
+ "document_type": "Issue",
+ "dynamic_filters_json": "[]",
+ "filters_json": "[[\"Issue\",\"docstatus\",\"!=\",2]]",
+ "group_by_based_on": "status",
+ "group_by_type": "Count",
+ "idx": 0,
+ "is_public": 1,
+ "is_standard": 1,
+ "modified": "2026-01-21 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Property Management",
+ "name": "Issues by Status",
+ "number_of_groups": 0,
+ "owner": "Administrator",
+ "timeseries": 0,
+ "type": "Donut",
+ "use_report_chart": 0,
+ "y_axis": []
+}
+

@@ -8,14 +8,14 @@
  "document_type": "Document",
  "engine": "InnoDB",
  "field_order": [
-  "owner",
+  "property_owner",
   "column_break_1",
   "ownership_percentage",
   "is_primary_owner"
  ],
  "fields": [
   {
-   "fieldname": "owner",
+   "fieldname": "property_owner",
    "fieldtype": "Link",
    "in_list_view": 1,
    "label": "Owner",

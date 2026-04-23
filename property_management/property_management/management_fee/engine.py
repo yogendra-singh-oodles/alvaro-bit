@@ -97,9 +97,9 @@ def _get_owner_allocations(property_doc):
 	"""Return list of (owner_name, percent) for multi-owner splits."""
 	owners = []
 	for row in (getattr(property_doc, "owners", None) or []):
-		if not getattr(row, "owner", None):
+		if not getattr(row, "property_owner", None):
 			continue
-		owners.append((row.owner, flt(getattr(row, "ownership_percentage", 0)) or 0))
+		owners.append((row.property_owner, flt(getattr(row, "ownership_percentage", 0)) or 0))
 
 	if not owners:
 		return []

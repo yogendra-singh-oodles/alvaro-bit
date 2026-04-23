@@ -65,6 +65,7 @@
   "notes",
   "documents_section",
   "documents",
+  "documents_table",
   "images_section",
   "images",
   "inventory_section",
@@ -454,6 +455,13 @@
    "fieldname": "documents",
    "fieldtype": "Attach",
    "label": "Documents",
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "documents_table",
+   "fieldtype": "Table",
+   "label": "Documents (Multiple)",
+   "options": "Property Document",
    "allow_on_submit": 1
   },
   {

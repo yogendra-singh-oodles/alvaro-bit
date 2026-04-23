@@ -1,6 +1,27 @@
 {
- "charts": [],
- "content": "[{\"id\":\"header1\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Property Management</b></span>\",\"col\":12}},{\"id\":\"shortcut1\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Property\",\"col\":3}},{\"id\":\"shortcut2\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Rental Contract\",\"col\":3}},{\"id\":\"shortcut3\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Utility Bill\",\"col\":3}},{\"id\":\"shortcut4\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Property Accounting Settings\",\"col\":3}},{\"id\":\"shortcut5\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Management Contract\",\"col\":3}},{\"id\":\"shortcut6\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Management Fee Entry\",\"col\":3}},{\"id\":\"spacer2\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"card_header\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Quick Links</b></span>\",\"col\":12}},{\"id\":\"card1\",\"type\":\"card\",\"data\":{\"card_name\":\"Properties\",\"col\":3}},{\"id\":\"card2\",\"type\":\"card\",\"data\":{\"card_name\":\"Contracts & Tenants\",\"col\":3}},{\"id\":\"card3\",\"type\":\"card\",\"data\":{\"card_name\":\"Utilities & Settings\",\"col\":3}},{\"id\":\"card4\",\"type\":\"card\",\"data\":{\"card_name\":\"Management Fees\",\"col\":3}}]",
+ "charts": [
+  {
+   "chart_name": "Property Occupancy",
+   "label": "Property Occupancy"
+  },
+  {
+   "chart_name": "Properties by Status",
+   "label": "Properties by Status"
+  },
+  {
+   "chart_name": "Property Expenses Summary",
+   "label": "Property Expenses Summary"
+  },
+  {
+   "chart_name": "Rental Due Payments",
+   "label": "Rental Due Payments"
+  },
+  {
+   "chart_name": "Issues by Status",
+   "label": "Issues by Status"
+  }
+ ],
+ "content": "[{\"id\":\"header1\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Property Management</b></span>\",\"col\":12}},{\"id\":\"occupancy_chart\",\"type\":\"chart\",\"data\":{\"chart_name\":\"Property Occupancy\",\"col\":6}},{\"id\":\"status_chart\",\"type\":\"chart\",\"data\":{\"chart_name\":\"Properties by Status\",\"col\":6}},{\"id\":\"spacer_charts_2\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"expenses_chart\",\"type\":\"chart\",\"data\":{\"chart_name\":\"Property Expenses Summary\",\"col\":6}},{\"id\":\"due_payments_chart\",\"type\":\"chart\",\"data\":{\"chart_name\":\"Rental Due Payments\",\"col\":6}},{\"id\":\"spacer_charts_3\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"issues_status_chart\",\"type\":\"chart\",\"data\":{\"chart_name\":\"Issues by Status\",\"col\":12}},{\"id\":\"spacer_kpi\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"nc_total\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Total Properties\",\"col\":3}},{\"id\":\"nc_rented\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Rented Properties\",\"col\":3}},{\"id\":\"nc_vacant\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Vacant Properties\",\"col\":3}},{\"id\":\"nc_contracts\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Active Rental Contracts\",\"col\":3}},{\"id\":\"nc_open_tickets\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Open Tickets\",\"col\":3}},{\"id\":\"nc_resolved_tickets\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Resolved Tickets\",\"col\":3}},{\"id\":\"nc_open_tasks\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Open Tasks\",\"col\":3}},{\"id\":\"spacer2\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"card_header\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Your Shortcuts</b></span>\",\"col\":12}},{\"id\":\"shortcut1\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Property\",\"col\":3}},{\"id\":\"shortcut2\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Rental Contract\",\"col\":3}},{\"id\":\"shortcut3\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Utility Bill\",\"col\":3}},{\"id\":\"shortcut4\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Property Accounting Settings\",\"col\":3}},{\"id\":\"shortcut5\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Management Contract\",\"col\":3}},{\"id\":\"shortcut6\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Management Fee Entry\",\"col\":3}},{\"id\":\"spacer_quick\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"card_header2\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Quick Links</b></span>\",\"col\":12}},{\"id\":\"card1\",\"type\":\"card\",\"data\":{\"card_name\":\"Properties\",\"col\":3}},{\"id\":\"card2\",\"type\":\"card\",\"data\":{\"card_name\":\"Contracts & Tenants\",\"col\":3}},{\"id\":\"card3\",\"type\":\"card\",\"data\":{\"card_name\":\"Utilities & Settings\",\"col\":3}},{\"id\":\"card4\",\"type\":\"card\",\"data\":{\"card_name\":\"Management Fees\",\"col\":3}}]",
  "creation": "2024-01-01 00:00:00.000000",
  "custom_blocks": [],
  "docstatus": 0,
@@ -141,7 +162,36 @@
  "modified_by": "Administrator",
  "module": "Property Management",
  "name": "Property Management",
- "number_cards": [],
+ "number_cards": [
+  {
+   "label": "Total Properties",
+   "number_card_name": "Total Properties"
+  },
+  {
+   "label": "Rented Properties",
+   "number_card_name": "Rented Properties"
+  },
+  {
+   "label": "Vacant Properties",
+   "number_card_name": "Vacant Properties"
+  },
+  {
+   "label": "Active Rental Contracts",
+   "number_card_name": "Active Rental Contracts"
+  },
+  {
+   "label": "Open Tickets",
+   "number_card_name": "Open Tickets"
+  },
+  {
+   "label": "Resolved Tickets",
+   "number_card_name": "Resolved Tickets"
+  },
+  {
+   "label": "Open Tasks",
+   "number_card_name": "Open Tasks"
+  }
+ ],
  "owner": "Administrator",
  "parent_page": "",
  "public": 1,

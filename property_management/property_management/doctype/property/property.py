@@ -146,7 +146,7 @@ class Property(Document):
 			self.append(
 				"owners",
 				{
-					"owner": getattr(row, "owner", None),
+					"property_owner": getattr(row, "property_owner", None),
 					"ownership_percentage": getattr(row, "ownership_percentage", None),
 					"is_primary_owner": getattr(row, "is_primary_owner", 0),
 				},
@@ -169,13 +169,13 @@ class Property(Document):
 
 		primary = None
 		for row in self.owners:
-			if getattr(row, "is_primary_owner", 0) and getattr(row, "owner", None):
-				primary = row.owner
+			if getattr(row, "is_primary_owner", 0) and getattr(row, "property_owner", None):
+				primary = row.property_owner
 				break
 
 		if not primary:
 			first = self.owners[0]
-			primary = getattr(first, "owner", None)
+			primary = getattr(first, "property_owner", None)
 
 		self.primary_owner = primary
 

@@ -64,6 +64,24 @@ frappe.ui.form.on('Property', {
 			}
 		}
 
+		// Support/Tasks: create a Task/Issue linked to this Property (Module 1 requirements)
+		if (frm.doc.name && !frm.is_new()) {
+			frm.add_custom_button(__('Create Task'), function() {
+				frappe.new_doc('Task', {
+					subject: `Task for Property: ${frm.doc.property_name || frm.doc.name}`,
+					custom_property: frm.doc.name
+				});
+			}, __('Actions'));
+
+			// Issue is part of ERPNext Support; create if available
+			frm.add_custom_button(__('Create Issue'), function() {
+				frappe.new_doc('Issue', {
+					subject: `Issue for Property: ${frm.doc.property_name || frm.doc.name}`,
+					custom_property: frm.doc.name
+				});
+			}, __('Actions'));
+		}
+
 		// Initialize Google Places autocomplete
 		// Field will be auto-created if it doesn't exist
 		if (typeof property_management !== 'undefined' && property_management.init_google_places) {
@@ -485,7 +503,7 @@ frappe.ui.form.on('Property', {
 			frm.clear_table('owners');
 			(parent.owners || []).forEach((row) => {
 				const child = frm.add_child('owners');
-				child.owner = row.owner;
+				child.property_owner = row.property_owner;
 				child.ownership_percentage = row.ownership_percentage;
 				child.is_primary_owner = row.is_primary_owner;
 			});
@@ -646,7 +664,7 @@ function show_owner_payment_dialog(frm) {
 				get_query: function() {
 					return {
 						filters: {
-							name: ['in', frm.doc.owners.map(o => o.owner)]
+							name: ['in', frm.doc.owners.map(o => o.property_owner)]
 						}
 					};
 				}

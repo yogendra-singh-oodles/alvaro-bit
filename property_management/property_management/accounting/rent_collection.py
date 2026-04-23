@@ -530,12 +530,12 @@ def create_owner_payments_split(property, amount, payment_date=None, bank_accoun
 	allocs = []
 	total_pct = 0
 	for row in (property_doc.owners or []):
-		if not row.owner:
+		if not row.property_owner:
 			continue
 		pct = flt(getattr(row, "ownership_percentage", 0)) or 0
 		if pct > 0:
 			total_pct += pct
-		allocs.append({"owner": row.owner, "pct": pct})
+		allocs.append({"owner": row.property_owner, "pct": pct})
 
 	if not allocs:
 		frappe.throw(_("No valid owners found on Property {0}").format(property))
